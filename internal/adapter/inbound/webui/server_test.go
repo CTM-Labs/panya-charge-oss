@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -229,6 +230,42 @@ func TestHandleLogin(t *testing.T) {
 		}
 	})
 }
+
+func TestHandleStatusShowsFullOCPPURL(t *testing.T) {
+	t.Parallel()
+
+	cfgPath := setupTestConfig(t)
+	srv := NewServer(cfgPath, ":0", "test-token-32-chars-minimum-xx", true, nil)
+	srv.WithStatus(stubStatusProvider{}, 8887, "/{ws}")
+
+	req := httptest.NewRequest(http.MethodGet, "/status", nil)
+	rec := httptest.NewRecorder()
+	srv.handleStatus(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	body := rec.Body.String()
+
+	// Server-rendered URL must include the configured path, not just "/".
+	if !strings.Contains(body, "ws://&lt;HA-IP&gt;:8887/{ws}") {
+		t.Errorf("rendered URL missing path; body:\n%s", body)
+	}
+	// JS-built URL must include the configured path too.
+	if !strings.Contains(body, "':8887' + path") {
+		t.Errorf("JS URL construction missing configured path; body:\n%s", body)
+	}
+	// Copy button with screen-reader feedback must be present.
+	if !strings.Contains(body, `id="copy-ocpp-url"`) || !strings.Contains(body, `aria-live="polite"`) {
+		t.Errorf("copy button or aria-live feedback missing; body:\n%s", body)
+	}
+}
+
+type stubStatusProvider struct{}
+
+func (stubStatusProvider) Chargers() []csms.ChargerInfo { return nil }
+func (stubStatusProvider) MQTTStatus() (bool, string) { return true, "tcp://localhost:1883" }
+func (stubStatusProvider) ChargingState() csms.ChargingState { return csms.ChargingState{} }
 
 func TestHandleLogout(t *testing.T) {
 	t.Parallel()
