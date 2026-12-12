@@ -3,6 +3,8 @@ package ocpp
 import (
 	"context"
 	"fmt"
+	"io"
+	"log/slog"
 	"testing"
 
 	"github.com/xBlaz3kx/ocpp-go/ocpp1.6/core"
@@ -14,19 +16,23 @@ import (
 	"github.com/chiabcc/panya-charge-oss/internal/testutil/mocks"
 )
 
+func discardedLogger() *slog.Logger {
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
+}
+
 func newTestHandler(t *testing.T, cr *mocks.MockChargerRepository, sr *mocks.MockSessionRepository, mr *mocks.MockMeterRepository, pub *mocks.MockEventPublisher) *Handler {
 	t.Helper()
 	relay := mockProxyRelay{}
 	router := NewRouter(proxy.DefaultPolicy(), &relay, discardedLogger())
 	return NewHandler(
-		router, cr, sr, mr, nil, pub, nil, nil, 6, 32, discardedLogger(), nil,
+		router, cr, sr, mr, pub, nil, 6, 32, discardedLogger(), nil,
 	)
 }
 
 type mockProxyRelay struct{}
 
 func (m *mockProxyRelay) Forward(_ context.Context, _, _ string, _ any) error { return nil }
-func (m *mockProxyRelay) IsConnected(_ string) bool                              { return false }
+func (m *mockProxyRelay) IsConnected(_ string) bool                           { return false }
 
 func newMeterValuesReq(connectorID int, txID *int, energyWh float64) *core.MeterValuesRequest {
 	return &core.MeterValuesRequest{

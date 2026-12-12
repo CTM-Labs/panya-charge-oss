@@ -11,7 +11,6 @@ import (
 
 	"github.com/chiabcc/panya-charge-oss/internal/domain/charger"
 	"github.com/chiabcc/panya-charge-oss/internal/domain/ports"
-	"github.com/chiabcc/panya-charge-oss/internal/domain/proxy"
 	"github.com/chiabcc/panya-charge-oss/internal/domain/session"
 )
 
@@ -349,12 +348,6 @@ type ChargingPublish struct {
 	Charging  bool
 }
 
-// ProxyStatePublish captures a PublishProxyState call.
-type ProxyStatePublish struct {
-	ChargerID string
-	Connected bool
-}
-
 // SmartChargingPublish captures a PublishSmartChargingEnabled call.
 type SmartChargingPublish struct {
 	Enabled bool
@@ -374,30 +367,28 @@ type ModePublish struct {
 
 // MockEventPublisher implements ports.EventPublisher.
 type MockEventPublisher struct {
-	mu                     sync.Mutex
-	StatusPublished        []StatusPublish
-	PowerPublished         []PowerPublish
-	EnergyPublished        []EnergyPublish
-	OnlinePublished        []OnlinePublish
-	CurrentPublished       []CurrentPublish
-	ChargingPublished      []ChargingPublish
-	ProxyPublished         []ProxyStatePublish
-	ModePublished          []ModePublish
-	SmartChargingPublished []SmartChargingPublish
+	mu                      sync.Mutex
+	StatusPublished         []StatusPublish
+	PowerPublished          []PowerPublish
+	EnergyPublished         []EnergyPublish
+	OnlinePublished         []OnlinePublish
+	CurrentPublished        []CurrentPublish
+	ChargingPublished       []ChargingPublish
+	ModePublished           []ModePublish
+	SmartChargingPublished  []SmartChargingPublish
 	SolarThresholdPublished []SolarThresholdPublish
 }
 
 func NewMockEventPublisher() *MockEventPublisher {
 	return &MockEventPublisher{
-		StatusPublished:        make([]StatusPublish, 0),
-		PowerPublished:         make([]PowerPublish, 0),
-		EnergyPublished:        make([]EnergyPublish, 0),
-		OnlinePublished:        make([]OnlinePublish, 0),
-		CurrentPublished:       make([]CurrentPublish, 0),
-		ChargingPublished:      make([]ChargingPublish, 0),
-		ProxyPublished:         make([]ProxyStatePublish, 0),
-		ModePublished:          make([]ModePublish, 0),
-		SmartChargingPublished: make([]SmartChargingPublish, 0),
+		StatusPublished:         make([]StatusPublish, 0),
+		PowerPublished:          make([]PowerPublish, 0),
+		EnergyPublished:         make([]EnergyPublish, 0),
+		OnlinePublished:         make([]OnlinePublish, 0),
+		CurrentPublished:        make([]CurrentPublish, 0),
+		ChargingPublished:       make([]ChargingPublish, 0),
+		ModePublished:           make([]ModePublish, 0),
+		SmartChargingPublished:  make([]SmartChargingPublish, 0),
 		SolarThresholdPublished: make([]SolarThresholdPublish, 0),
 	}
 }
@@ -442,12 +433,6 @@ func (m *MockEventPublisher) PublishChargingState(chargerID string, charging boo
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.ChargingPublished = append(m.ChargingPublished, ChargingPublish{ChargerID: chargerID, Charging: charging})
-}
-
-func (m *MockEventPublisher) PublishProxyState(chargerID string, connected bool) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.ProxyPublished = append(m.ProxyPublished, ProxyStatePublish{ChargerID: chargerID, Connected: connected})
 }
 
 func (m *MockEventPublisher) PublishChargerMode(chargerID, mode string) {
@@ -532,7 +517,6 @@ func (m *MockEventPublisher) Reset() {
 	m.OnlinePublished = m.OnlinePublished[:0]
 	m.CurrentPublished = m.CurrentPublished[:0]
 	m.ChargingPublished = m.ChargingPublished[:0]
-	m.ProxyPublished = m.ProxyPublished[:0]
 	m.ModePublished = m.ModePublished[:0]
 	m.SmartChargingPublished = m.SmartChargingPublished[:0]
 	m.SolarThresholdPublished = m.SolarThresholdPublished[:0]
@@ -540,10 +524,9 @@ func (m *MockEventPublisher) Reset() {
 
 // DiscoveryCall captures a PublishDiscovery call.
 type DiscoveryCall struct {
-	Charger      charger.Charger
-	MinAmps      int
-	MaxAmps      int
-	ProxyEnabled bool
+	Charger charger.Charger
+	MinAmps int
+	MaxAmps int
 }
 
 // MockDiscoveryPublisher implements ports.DiscoveryPublisher.
@@ -558,14 +541,13 @@ func NewMockDiscoveryPublisher() *MockDiscoveryPublisher {
 	}
 }
 
-func (m *MockDiscoveryPublisher) PublishDiscovery(c charger.Charger, minAmps, maxAmps int, proxyEnabled bool) {
+func (m *MockDiscoveryPublisher) PublishDiscovery(c charger.Charger, minAmps, maxAmps int) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.DiscoveryCalls = append(m.DiscoveryCalls, DiscoveryCall{
-		Charger:      c,
-		MinAmps:      minAmps,
-		MaxAmps:      maxAmps,
-		ProxyEnabled: proxyEnabled,
+		Charger: c,
+		MinAmps: minAmps,
+		MaxAmps: maxAmps,
 	})
 }
 
@@ -597,8 +579,8 @@ func NewMockEnergySource() *MockEnergySource {
 	return &MockEnergySource{}
 }
 
-func (m *MockEnergySource) Start(context.Context) { m.Started = true }
-func (m *MockEnergySource) Stop()                 {}
+func (m *MockEnergySource) Start(context.Context)                       { m.Started = true }
+func (m *MockEnergySource) Stop()                                       {}
 func (m *MockEnergySource) GetGridPowerW() float64                      { return m.GridPowerW }
 func (m *MockEnergySource) GetSolarPowerW() float64                     { return m.SolarPowerW }
 func (m *MockEnergySource) GetConsumptionPowerW() float64               { return m.ConsumptionPowerW }
@@ -741,20 +723,20 @@ type SetSolarThresholdCall struct {
 
 // MockCommandReceiver implements ports.CommandReceiver.
 type MockCommandReceiver struct {
-	mu                    sync.Mutex
-	SetAmpsCalls          []SetAmpsCall
-	SetStateCalls         []SetStateCall
-	SetModeCalls          []SetModeCall
-	SetSmartChargingCalls []SetSmartChargingCall
+	mu                     sync.Mutex
+	SetAmpsCalls           []SetAmpsCall
+	SetStateCalls          []SetStateCall
+	SetModeCalls           []SetModeCall
+	SetSmartChargingCalls  []SetSmartChargingCall
 	SetSolarThresholdCalls []SetSolarThresholdCall
 }
 
 func NewMockCommandReceiver() *MockCommandReceiver {
 	return &MockCommandReceiver{
-		SetAmpsCalls:          make([]SetAmpsCall, 0),
-		SetStateCalls:         make([]SetStateCall, 0),
-		SetModeCalls:          make([]SetModeCall, 0),
-		SetSmartChargingCalls: make([]SetSmartChargingCall, 0),
+		SetAmpsCalls:           make([]SetAmpsCall, 0),
+		SetStateCalls:          make([]SetStateCall, 0),
+		SetModeCalls:           make([]SetModeCall, 0),
+		SetSmartChargingCalls:  make([]SetSmartChargingCall, 0),
 		SetSolarThresholdCalls: make([]SetSolarThresholdCall, 0),
 	}
 }
@@ -799,96 +781,14 @@ func (m *MockCommandReceiver) Reset() {
 	m.SetSolarThresholdCalls = m.SetSolarThresholdCalls[:0]
 }
 
-type MockProxyConfigRepo struct {
-	mu      sync.Mutex
-	configs map[string]proxy.ProxyConfig
-	err     error
-}
-
-func NewMockProxyConfigRepo() *MockProxyConfigRepo {
-	return &MockProxyConfigRepo{
-		configs: make(map[string]proxy.ProxyConfig),
-	}
-}
-
-func (m *MockProxyConfigRepo) GetProxyConfig(_ context.Context, chargerID string) (*proxy.ProxyConfig, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.err != nil {
-		return nil, m.err
-	}
-	cfg, ok := m.configs[chargerID]
-	if !ok {
-		return nil, nil
-	}
-	return &cfg, nil
-}
-
-func (m *MockProxyConfigRepo) UpsertProxyConfig(_ context.Context, cfg proxy.ProxyConfig) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.err != nil {
-		return m.err
-	}
-	m.configs[cfg.ChargerID] = cfg
-	return nil
-}
-
-func (m *MockProxyConfigRepo) SetError(err error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.err = err
-}
-
-type MockProxyRelay struct {
-	mu              sync.Mutex
-	Connected       map[string]bool
-	ConnectCalls    []string
-	DisconnectCalls []string
-	ConnectErr      error
-}
-
-func NewMockProxyRelay() *MockProxyRelay {
-	return &MockProxyRelay{
-		Connected:       make(map[string]bool),
-		ConnectCalls:    make([]string, 0),
-		DisconnectCalls: make([]string, 0),
-	}
-}
-
-func (m *MockProxyRelay) Connect(_ context.Context, chargerID string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.ConnectCalls = append(m.ConnectCalls, chargerID)
-	if m.ConnectErr != nil {
-		return m.ConnectErr
-	}
-	m.Connected[chargerID] = true
-	return nil
-}
-
-func (m *MockProxyRelay) Disconnect(chargerID string) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.DisconnectCalls = append(m.DisconnectCalls, chargerID)
-	m.Connected[chargerID] = false
-}
-
-func (m *MockProxyRelay) IsConnected(chargerID string) bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.Connected[chargerID]
-}
-
 // Compile-time interface assertions.
 var (
-	_ ports.ChargerRepository     = (*MockChargerRepository)(nil)
-	_ ports.SessionRepository     = (*MockSessionRepository)(nil)
-	_ ports.MeterRepository       = (*MockMeterRepository)(nil)
-	_ ports.EventPublisher        = (*MockEventPublisher)(nil)
-	_ ports.DiscoveryPublisher    = (*MockDiscoveryPublisher)(nil)
-	_ ports.EnergySource          = (*MockEnergySource)(nil)
-	_ ports.ChargerCommander      = (*MockChargerCommander)(nil)
-	_ ports.CommandReceiver       = (*MockCommandReceiver)(nil)
-	_ ports.ProxyConfigRepository = (*MockProxyConfigRepo)(nil)
+	_ ports.ChargerRepository  = (*MockChargerRepository)(nil)
+	_ ports.SessionRepository  = (*MockSessionRepository)(nil)
+	_ ports.MeterRepository    = (*MockMeterRepository)(nil)
+	_ ports.EventPublisher     = (*MockEventPublisher)(nil)
+	_ ports.DiscoveryPublisher = (*MockDiscoveryPublisher)(nil)
+	_ ports.EnergySource       = (*MockEnergySource)(nil)
+	_ ports.ChargerCommander   = (*MockChargerCommander)(nil)
+	_ ports.CommandReceiver    = (*MockCommandReceiver)(nil)
 )

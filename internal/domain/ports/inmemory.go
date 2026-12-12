@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/chiabcc/panya-charge-oss/internal/domain/charger"
-	"github.com/chiabcc/panya-charge-oss/internal/domain/proxy"
 	"github.com/chiabcc/panya-charge-oss/internal/domain/session"
 )
 
@@ -254,39 +253,9 @@ func (r *InMemoryMeterRepository) PurgeOlderThan(_ context.Context, before time.
 	return purged, nil
 }
 
-// InMemoryProxyConfigRepository implements ProxyConfigRepository with an in-memory store.
-type InMemoryProxyConfigRepository struct {
-	mu      sync.RWMutex
-	configs map[string]proxy.ProxyConfig
-}
-
-func NewInMemoryProxyConfigRepository() *InMemoryProxyConfigRepository {
-	return &InMemoryProxyConfigRepository{
-		configs: make(map[string]proxy.ProxyConfig),
-	}
-}
-
-func (r *InMemoryProxyConfigRepository) GetProxyConfig(_ context.Context, chargerID string) (*proxy.ProxyConfig, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	cfg, ok := r.configs[chargerID]
-	if !ok {
-		return nil, nil
-	}
-	return &cfg, nil
-}
-
-func (r *InMemoryProxyConfigRepository) UpsertProxyConfig(_ context.Context, cfg proxy.ProxyConfig) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.configs[cfg.ChargerID] = cfg
-	return nil
-}
-
 // Compile-time assertions that in-memory implementations satisfy the ports.
 var (
-	_ ChargerRepository        = (*InMemoryChargerRepository)(nil)
-	_ SessionRepository        = (*InMemorySessionRepository)(nil)
-	_ MeterRepository          = (*InMemoryMeterRepository)(nil)
-	_ ProxyConfigRepository    = (*InMemoryProxyConfigRepository)(nil)
+	_ ChargerRepository = (*InMemoryChargerRepository)(nil)
+	_ SessionRepository = (*InMemorySessionRepository)(nil)
+	_ MeterRepository   = (*InMemoryMeterRepository)(nil)
 )

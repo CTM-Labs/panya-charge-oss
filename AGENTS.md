@@ -26,7 +26,7 @@ internal/
     charger/          # domain types (Charger, Connector, ConnectorStatus)
     session/          # domain types (Session)
     smartcharging/    # pure-Go solar surplus calculator
-    proxy/            # proxy relay policy
+    proxy/            # inbound routing policy (relay seam for the commercial edition)
     ports/            # hexagonal interfaces + in-memory repos
   adapter/
     inbound/
@@ -58,7 +58,7 @@ go vet ./...            # Static analysis
 ## Critical Rules
 
 1. **`internal/domain/**` must NOT import any I/O packages** — no database, net/http, mqtt, or websocket imports in domain code. Domain is pure Go.
-2. **All OCPP handlers must call the message router before local logic** — the router (`ocpp.Router`) checks proxy relay policy and may forward messages upstream before local processing.
+2. **All OCPP handlers must call the message router before local logic** — the router (`ocpp.Router`) applies the inbound routing policy and forwards via the relay seam before local processing. The OSS core wires a no-op relay, so nothing is ever sent upstream.
 3. **Contactor protection: minimum 180s between start/stop commands** — the smart charging controller enforces this cooldown to prevent physical contactor damage.
 4. **MQTT disconnect > 60s → revert to safe state (6A minimum)** — when grid power data is stale, the controller falls back to the minimum current.
 5. **`SetChargingProfile` is local-only — NEVER forwarded upstream** — charging profiles are managed by this CSMS only, never relayed to vendor clouds.

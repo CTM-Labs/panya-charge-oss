@@ -9,7 +9,7 @@ import (
 
 func buildTestPayloads(t *testing.T, c charger.Charger) []discoveryPayload {
 	t.Helper()
-	return buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, false)
+	return buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32)
 }
 
 func TestDiscoveryPayloadCount(t *testing.T) {
@@ -27,7 +27,7 @@ func TestDiscoveryPayloadCount(t *testing.T) {
 
 func TestDiscoveryTopics(t *testing.T) {
 	c := charger.Charger{ID: "EVSE-01", Vendor: "ABB", Model: "Terra AC"}
-	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, false)
+	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32)
 
 	expected := []string{
 		"homeassistant/sensor/panya-charge-evse-01/status/config",
@@ -109,14 +109,14 @@ func TestDiscoveryUniqueIDs(t *testing.T) {
 	payloads := buildTestPayloads(t, c)
 
 	expected := map[string]string{
-		"homeassistant/sensor/panya-charge-abb-001/status/config":     "panya-charge-abb-001-status",
-		"homeassistant/sensor/panya-charge-abb-001/power/config":      "panya-charge-abb-001-power",
-		"homeassistant/sensor/panya-charge-abb-001/energy/config":     "panya-charge-abb-001-energy",
+		"homeassistant/sensor/panya-charge-abb-001/status/config":          "panya-charge-abb-001-status",
+		"homeassistant/sensor/panya-charge-abb-001/power/config":           "panya-charge-abb-001-power",
+		"homeassistant/sensor/panya-charge-abb-001/energy/config":          "panya-charge-abb-001-energy",
 		"homeassistant/sensor/panya-charge-abb-001/charging_energy/config": "panya-charge-abb-001-charging-energy",
-		"homeassistant/sensor/panya-charge-abb-001/grid_power/config": "panya-charge-abb-001-grid-power",
-		"homeassistant/number/panya-charge-abb-001/current/config":    "panya-charge-abb-001-current",
-		"homeassistant/switch/panya-charge-abb-001/charging/config":   "panya-charge-abb-001-charging",
-		"homeassistant/select/panya-charge-abb-001/charging_mode/config": "panya-charge-abb-001-charging-mode",
+		"homeassistant/sensor/panya-charge-abb-001/grid_power/config":      "panya-charge-abb-001-grid-power",
+		"homeassistant/number/panya-charge-abb-001/current/config":         "panya-charge-abb-001-current",
+		"homeassistant/switch/panya-charge-abb-001/charging/config":        "panya-charge-abb-001-charging",
+		"homeassistant/select/panya-charge-abb-001/charging_mode/config":   "panya-charge-abb-001-charging-mode",
 		"homeassistant/number/panya-charge-abb-001/solar_threshold/config": "panya-charge-abb-001-solar-threshold",
 	}
 
@@ -136,7 +136,7 @@ func TestDiscoveryUniqueIDs(t *testing.T) {
 
 func TestDiscoverySensorFields(t *testing.T) {
 	c := charger.Charger{ID: "ABB-001", Vendor: "ABB", Model: "Terra AC"}
-	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, false)
+	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32)
 
 	var powerCfg haSensorConfig
 	found := false
@@ -167,7 +167,7 @@ func TestDiscoverySensorFields(t *testing.T) {
 
 func TestDiscoveryEnergyFields(t *testing.T) {
 	c := charger.Charger{ID: "ABB-001"}
-	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, false)
+	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32)
 
 	var energyCfg haSensorConfig
 	for _, dp := range payloads {
@@ -187,7 +187,7 @@ func TestDiscoveryEnergyFields(t *testing.T) {
 
 func TestDiscoveryNumberFields(t *testing.T) {
 	c := charger.Charger{ID: "ABB-001"}
-	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, false)
+	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32)
 
 	var numCfg haNumberConfig
 	for _, dp := range payloads {
@@ -219,7 +219,7 @@ func TestDiscoveryNumberFields(t *testing.T) {
 
 func TestDiscoverySwitchFields(t *testing.T) {
 	c := charger.Charger{ID: "ABB-001"}
-	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, false)
+	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32)
 
 	var swCfg haSwitchConfig
 	for _, dp := range payloads {
@@ -248,7 +248,7 @@ func TestDiscoverySwitchFields(t *testing.T) {
 
 func TestDiscoveryAvailability(t *testing.T) {
 	c := charger.Charger{ID: "ABB-001"}
-	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, false)
+	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32)
 
 	for _, dp := range payloads {
 		var cfg map[string]any
@@ -272,7 +272,7 @@ func TestDiscoveryAvailability(t *testing.T) {
 
 func TestDiscoveryGridPowerTopic(t *testing.T) {
 	c := charger.Charger{ID: "ABB-001"}
-	payloads := buildDiscoveryPayloads(c, "panya", "custom/grid/topic", 6, 32, false)
+	payloads := buildDiscoveryPayloads(c, "panya", "custom/grid/topic", 6, 32)
 
 	var gridCfg haSensorConfig
 	for _, dp := range payloads {
@@ -283,64 +283,6 @@ func TestDiscoveryGridPowerTopic(t *testing.T) {
 	}
 	if gridCfg.StateTopic != "custom/grid/topic" {
 		t.Errorf("expected grid state_topic 'custom/grid/topic', got '%s'", gridCfg.StateTopic)
-	}
-}
-
-func TestDiscoveryProxySensorEnabled(t *testing.T) {
-	c := charger.Charger{ID: "ABB-001"}
-	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, true)
-
-	if len(payloads) != 10 {
-		t.Fatalf("expected 10 discovery payloads with proxy enabled, got %d", len(payloads))
-	}
-
-	found := false
-	for _, dp := range payloads {
-		if dp.topic == "homeassistant/binary_sensor/panya-charge-abb-001/proxy_connected/config" {
-			found = true
-			break
-		}
-	}
-	if !found {
-		t.Error("proxy binary_sensor topic not found when proxy is enabled")
-	}
-
-	var proxyCfg haBinarySensorConfig
-	for _, dp := range payloads {
-		if dp.topic == "homeassistant/binary_sensor/panya-charge-abb-001/proxy_connected/config" {
-			_ = json.Unmarshal(dp.encode(), &proxyCfg)
-			break
-		}
-	}
-	if proxyCfg.DeviceClass != "connectivity" {
-		t.Errorf("expected device_class 'connectivity', got '%s'", proxyCfg.DeviceClass)
-	}
-	if proxyCfg.PayloadOn != "ON" {
-		t.Errorf("expected payload_on 'ON', got '%s'", proxyCfg.PayloadOn)
-	}
-	if proxyCfg.PayloadOff != "OFF" {
-		t.Errorf("expected payload_off 'OFF', got '%s'", proxyCfg.PayloadOff)
-	}
-	if proxyCfg.StateTopic != "panya/charge/ABB-001/proxy_connected" {
-		t.Errorf("expected state_topic 'panya/charge/ABB-001/proxy_connected', got '%s'", proxyCfg.StateTopic)
-	}
-	if proxyCfg.UniqueID != "panya-charge-abb-001-proxy-connected" {
-		t.Errorf("expected unique_id 'panya-charge-abb-001-proxy-connected', got '%s'", proxyCfg.UniqueID)
-	}
-}
-
-func TestDiscoveryProxySensorDisabled(t *testing.T) {
-	c := charger.Charger{ID: "ABB-001"}
-	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, false)
-
-	if len(payloads) != 9 {
-		t.Fatalf("expected 9 discovery payloads with proxy disabled, got %d", len(payloads))
-	}
-
-	for _, dp := range payloads {
-		if dp.topic == "homeassistant/binary_sensor/panya-charge-abb-001/proxy_connected/config" {
-			t.Error("proxy binary_sensor topic should not be present when proxy is disabled")
-		}
 	}
 }
 

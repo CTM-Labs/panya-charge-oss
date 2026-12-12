@@ -22,11 +22,6 @@ import (
 	"github.com/chiabcc/panya-charge-oss/pkg/csms"
 )
 
-type ChargerRelayHook interface {
-	Connect(ctx context.Context, chargerID string) error
-	Disconnect(chargerID string)
-}
-
 // OverrideClearer exposes manual-override clearing for the controller.
 type OverrideClearer interface {
 	ClearManualOverride(chargerID string)
@@ -70,10 +65,8 @@ type Handler struct {
 	chargerRepo     ports.ChargerRepository
 	sessionRepo     ports.SessionRepository
 	meterRepo       ports.MeterRepository
-	proxyConfigRepo ports.ProxyConfigRepository
 	publisher       ports.EventPublisher
 	discovery       ports.DiscoveryPublisher
-	relayHook       ChargerRelayHook
 	broadcaster     LiveBroadcaster
 	ocppBroker      OcppMessageBroker
 	emitter         EventEmitter
@@ -91,27 +84,23 @@ func NewHandler(
 	cr ports.ChargerRepository,
 	sr ports.SessionRepository,
 	mr ports.MeterRepository,
-	pr ports.ProxyConfigRepository,
 	pub ports.EventPublisher,
 	discovery ports.DiscoveryPublisher,
-	relayHook ChargerRelayHook,
 	minAmps, maxAmps int,
 	logger *slog.Logger,
 	metrics MetricsRecorder,
 ) *Handler {
 	return &Handler{
-		router:          router,
-		chargerRepo:     cr,
-		sessionRepo:     sr,
-		meterRepo:       mr,
-		proxyConfigRepo: pr,
-		publisher:       pub,
-		discovery:       discovery,
-		relayHook:       relayHook,
-		minAmps:         minAmps,
-		maxAmps:         maxAmps,
-		logger:          logger,
-		metrics:         metrics,
+		router:      router,
+		chargerRepo: cr,
+		sessionRepo: sr,
+		meterRepo:   mr,
+		publisher:   pub,
+		discovery:   discovery,
+		minAmps:     minAmps,
+		maxAmps:     maxAmps,
+		logger:      logger,
+		metrics:     metrics,
 	}
 }
 
@@ -209,9 +198,8 @@ func (h *Handler) OnBootNotification(chargePointId string, req *core.BootNotific
 	h.detectHardwareProfile(chargePointId, req.ChargePointVendor, req.ChargePointModel, req.FirmwareVersion)
 
 	if h.discovery != nil {
-		proxyEnabled := h.isProxyEnabled(ctx, chargePointId)
 		min, max := h.getAmpBounds()
-		h.discovery.PublishDiscovery(c, min, max, proxyEnabled)
+		h.discovery.PublishDiscovery(c, min, max)
 	}
 
 	h.recordInbound("BootNotification", start, nil)
@@ -599,17 +587,10 @@ func (h *Handler) OnConnect(chargePointID string) {
 	}
 	h.publisher.PublishChargerOnline(chargePointID, true)
 
-	if h.relayHook != nil {
-		if err := h.relayHook.Connect(ctx, chargePointID); err != nil {
-			h.logger.Error("relay connect failed", "charger", chargePointID, "err", err)
-		}
-	}
-
 	if h.discovery != nil {
 		if c, err := h.chargerRepo.GetCharger(ctx, chargePointID); err == nil && c != nil {
-			proxyEnabled := h.isProxyEnabled(ctx, chargePointID)
 			min, max := h.getAmpBounds()
-			h.discovery.PublishDiscovery(*c, min, max, proxyEnabled)
+			h.discovery.PublishDiscovery(*c, min, max)
 		}
 	}
 
@@ -628,10 +609,6 @@ func (h *Handler) OnDisconnect(chargePointID string) {
 
 	if h.overrideClearer != nil {
 		h.overrideClearer.ClearManualOverride(chargePointID)
-	}
-
-	if h.relayHook != nil {
-		h.relayHook.Disconnect(chargePointID)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -656,17 +633,6 @@ func (h *Handler) WaitForIdle(timeout time.Duration) bool {
 		time.Sleep(10 * time.Millisecond)
 	}
 	return h.activeConns.Load() == 0
-}
-
-func (h *Handler) isProxyEnabled(ctx context.Context, chargerID string) bool {
-	if h.proxyConfigRepo == nil {
-		return false
-	}
-	cfg, err := h.proxyConfigRepo.GetProxyConfig(ctx, chargerID)
-	if err != nil || cfg == nil {
-		return false
-	}
-	return cfg.ProxyEnabled
 }
 
 func (h *Handler) findSessionUUID(ctx context.Context, chargerID string, txID int) (string, error) {

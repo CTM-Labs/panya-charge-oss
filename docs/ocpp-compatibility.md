@@ -30,7 +30,7 @@ The CSMS processes the following inbound OCPP messages:
 
 This CSMS uses `TxDefaultProfile` with `Relative` kind and a single charging schedule period. See [Hardware Reference](./hardware/abb-terra-ac.md) for charger-specific constraints.
 
-**Important:** `SetChargingProfile` is **local-only** — it is never forwarded through the proxy relay, even if upstream relay is configured.
+**Important:** `SetChargingProfile` is **local-only** — charging profiles are managed by this CSMS and are never sent to any upstream system.
 
 ## Connector Status Values
 
@@ -48,14 +48,7 @@ The CSMS tracks the following connector statuses (matching OCPP 1.6 spec):
 
 ## Proxy Relay
 
-The CSMS includes a proxy relay policy engine that can forward OCPP messages to an upstream CSMS (e.g., a vendor cloud). Messages are checked against the relay policy before local processing:
-
-- `BootNotification`, `StatusNotification`, `MeterValues` — forwarded if relay is active
-- `StartTransaction`, `StopTransaction` — always processed locally
-- `SetChargingProfile` — **never** forwarded (local-only)
-- `Heartbeat` — forwarded if relay is active
-
-See [`internal/adapter/outbound/ocpp/router.go`](../../internal/adapter/outbound/ocpp/router.go) for implementation details.
+The OSS core has no proxy relay. All OCPP messages are processed locally and nothing is ever forwarded to a vendor cloud or any other upstream CSMS. The commercial edition builds on this core and can relay selected messages upstream.
 
 ## WebSocket Configuration
 

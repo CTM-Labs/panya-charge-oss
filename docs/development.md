@@ -306,7 +306,6 @@ go tool cover -html=coverage.out
 | `charge/<id>/online` | `online` / `offline` | Yes | Charger availability |
 | `charge/<id>/current` | `amps` (int) | Yes | Active current limit |
 | `charge/<id>/charging_state` | `0` / `1` | No | Charging active or idle |
-| `charge/<id>/proxy_connected` | `ON` / `OFF` | Yes | Upstream relay status |
 | `grid/power` | `watts` (int) | No | Grid power (negative = export) |
 
 ### Subscribed Topics (commands)
@@ -350,7 +349,6 @@ For end-user setup instructions (broker config, charger wiring, Energy Dashboard
 | Grid Power | sensor | `grid/power` | W | `state_class: measurement` |
 | Solar Power | sensor | `solar/power` | W | Optional — only if `solar_power` topic configured |
 | Home Consumption | sensor | `consumption/power` | W | Optional — only if `consumption_power` topic configured |
-| Proxy Connected | binary_sensor | `charge/<id>/proxy_connected` | — | Only when proxy relay enabled |
 
 **Configuration entities** (`entity_category: config`, under the Configuration section):
 
@@ -421,7 +419,7 @@ internal/
     charger/          # Charger, Connector, ConnectorStatus types
     session/          # Session domain types
     smartcharging/    # Pure-Go solar surplus calculator
-    proxy/            # Proxy relay policy
+    proxy/            # Inbound routing policy (relay seam for the commercial edition)
     ports/            # Hexagonal port interfaces + in-memory repos
   adapter/
     inbound/

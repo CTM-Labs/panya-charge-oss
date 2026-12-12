@@ -67,19 +67,6 @@ type haSwitchConfig struct {
 	EntityCategory      string   `json:"entity_category,omitempty"`
 }
 
-type haBinarySensorConfig struct {
-	Name                string   `json:"name"`
-	StateTopic          string   `json:"state_topic"`
-	UniqueID            string   `json:"unique_id"`
-	Device              haDevice `json:"device"`
-	AvailabilityTopic   string   `json:"availability_topic,omitempty"`
-	PayloadAvailable    string   `json:"payload_available,omitempty"`
-	PayloadNotAvailable string   `json:"payload_not_available,omitempty"`
-	PayloadOn           string   `json:"payload_on"`
-	PayloadOff          string   `json:"payload_off"`
-	DeviceClass         string   `json:"device_class"`
-}
-
 type haSelectConfig struct {
 	Name                string   `json:"name"`
 	StateTopic          string   `json:"state_topic"`
@@ -104,7 +91,7 @@ func (dp discoveryPayload) encode() []byte {
 	return data
 }
 
-func buildDiscoveryPayloads(c charger.Charger, baseTopic, gridTopic string, minAmps, maxAmps int, proxyEnabled bool) []discoveryPayload {
+func buildDiscoveryPayloads(c charger.Charger, baseTopic, gridTopic string, minAmps, maxAmps int) []discoveryPayload {
 	nodeID := discoveryNodeID(c.ID)
 	device := haDevice{
 		Identifiers:  []string{nodeID},
@@ -172,8 +159,8 @@ func buildDiscoveryPayloads(c charger.Charger, baseTopic, gridTopic string, minA
 				Name: "Charging Current", StateTopic: topic("current"), CommandTopic: topic("command/set_amps"),
 				UniqueID: nodeID + "-current",
 				Device:   device, AvailabilityTopic: availTopic, PayloadAvailable: avail, PayloadNotAvailable: notAvail,
-			Min: float64(minAmps), Max: float64(maxAmps), Step: 1, Mode: "slider",
-			UnitOfMeasurement: "A", DeviceClass: "current", EntityCategory: "config",
+				Min: float64(minAmps), Max: float64(maxAmps), Step: 1, Mode: "slider",
+				UnitOfMeasurement: "A", DeviceClass: "current", EntityCategory: "config",
 			},
 		},
 		{
@@ -204,24 +191,6 @@ func buildDiscoveryPayloads(c charger.Charger, baseTopic, gridTopic string, minA
 				UnitOfMeasurement: "W", DeviceClass: "power", EntityCategory: "config",
 			},
 		},
-	}
-
-	if proxyEnabled {
-		payloads = append(payloads, discoveryPayload{
-			discoveryTopic("binary_sensor", "proxy_connected"),
-			haBinarySensorConfig{
-				Name:                "Proxy Connected",
-				StateTopic:          topic("proxy_connected"),
-				UniqueID:            nodeID + "-proxy-connected",
-				Device:              device,
-				AvailabilityTopic:   availTopic,
-				PayloadAvailable:    avail,
-				PayloadNotAvailable: notAvail,
-				PayloadOn:           "ON",
-				PayloadOff:          "OFF",
-				DeviceClass:         "connectivity",
-			},
-		})
 	}
 
 	return payloads
@@ -263,9 +232,9 @@ func buildEnergySensorPayloads(device haDevice, nodeID, availTopic, solarTopic, 
 // PublishDiscovery publishes HA MQTT discovery payloads for all entities of a
 // charger. Each entity is published to a retained config topic so HA picks it up
 // on HA restart without needing the charger to reconnect.
-func (p *Publisher) PublishDiscovery(c charger.Charger, minAmps, maxAmps int, proxyEnabled bool) {
+func (p *Publisher) PublishDiscovery(c charger.Charger, minAmps, maxAmps int) {
 	gridTopic := p.baseTopic + "/" + p.topics["grid_power"]
-	payloads := buildDiscoveryPayloads(c, p.baseTopic, gridTopic, minAmps, maxAmps, proxyEnabled)
+	payloads := buildDiscoveryPayloads(c, p.baseTopic, gridTopic, minAmps, maxAmps)
 
 	nodeID := discoveryNodeID(c.ID)
 	availTopic := fmt.Sprintf("%s/charge/%s/online", p.baseTopic, c.ID)

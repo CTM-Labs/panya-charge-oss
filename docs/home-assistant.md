@@ -102,7 +102,6 @@ following entities grouped under it.
 | Grid Power | sensor | W | Grid net power (negative = exporting to grid) |
 | Solar Power | sensor | W | Solar production *(only if `solar_entity_id` configured)* |
 | Home Consumption | sensor | W | Whole-home consumption *(only if `consumption_entity_id` configured)* |
-| Proxy Connected | binary_sensor | — | Upstream relay active *(only when proxy relay enabled)* |
 
 ### Configuration Entities (under "Configuration" section)
 
