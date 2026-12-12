@@ -147,6 +147,38 @@ func TestOnMeterValues_NoTransactionId_NoRecovery(t *testing.T) {
 	}
 }
 
+// TestOnMeterValues_RecoverSession_SeedsMeterStart reproduces issue #25 bug 4:
+// a session recovered mid-transaction must seed MeterStartWh from the first
+// post-recovery meter reading, so PublishChargingEnergy reports only energy
+// delivered after recovery instead of the whole register value.
+func TestOnMeterValues_RecoverSession_SeedsMeterStart(t *testing.T) {
+	cr := mocks.NewMockChargerRepository()
+	sr := mocks.NewMockSessionRepository()
+	mr := mocks.NewMockMeterRepository()
+	pub := mocks.NewMockEventPublisher()
+	h := newTestHandler(t, cr, sr, mr, pub)
+
+	txID := 42
+	// First pulse after CSMS restart: register already at 5000 Wh.
+	_, _ = h.OnMeterValues("CHG-001", newMeterValuesReq(1, txIntPtr(txID), 5000))
+
+	sessions, _ := sr.ListSessions(context.Background(), 0, 0)
+	if len(sessions) != 1 {
+		t.Fatalf("recovery failed: sessions = %d", len(sessions))
+	}
+	if sessions[0].MeterStartWh != 5000 {
+		t.Errorf("recovered session MeterStartWh = %.0f, want 5000 (seeded from first reading)", sessions[0].MeterStartWh)
+	}
+
+	// Second pulse: register at 6000 Wh → session energy 1.0 kWh.
+	_, _ = h.OnMeterValues("CHG-001", newMeterValuesReq(1, txIntPtr(txID), 6000))
+
+	last := pub.EnergyPublished[len(pub.EnergyPublished)-1]
+	if last.EnergyKWh != 1.0 {
+		t.Errorf("last published energy = %.1f kWh, want 1.0 (6000-5000 Wh, not the raw register)", last.EnergyKWh)
+	}
+}
+
 func TestOnStopTransaction_FinalizesRecoveredSession(t *testing.T) {
 	cr := mocks.NewMockChargerRepository()
 	sr := mocks.NewMockSessionRepository()
@@ -155,9 +187,7 @@ func TestOnStopTransaction_FinalizesRecoveredSession(t *testing.T) {
 	h := newTestHandler(t, cr, sr, mr, pub)
 
 	txID := 42
-	req := newMeterValuesReq(1, txIntPtr(txID), 5000)
-
-	_, _ = h.OnMeterValues("CHG-001", req)
+	_, _ = h.OnMeterValues("CHG-001", newMeterValuesReq(1, txIntPtr(txID), 5000))
 
 	sessions, _ := sr.ListSessions(context.Background(), 0, 0)
 	if len(sessions) != 1 {
