@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.1
+
+### Bug Fixes
+
+* **ci:** migrate release-please to config-file + manifest-file ([#30](https://github.com/CTM-Labs/panya-charge-oss/issues/30)) ([#32](https://github.com/CTM-Labs/panya-charge-oss/issues/32)) ([751f39e](https://github.com/CTM-Labs/panya-charge-oss/commit/751f39e2b34ccb6beedcd3690d77fde0e635118c))
+* review findings v0.4.0 (issue [#25](https://github.com/CTM-Labs/panya-charge-oss/issues/25)) ([#28](https://github.com/CTM-Labs/panya-charge-oss/issues/28)) ([50ea387](https://github.com/CTM-Labs/panya-charge-oss/commit/50ea387e408c328944ab2bd654b09de87c71699a))
+* **webui:** show configured OCPP path in status URL and add copy button ([#56](https://github.com/CTM-Labs/panya-charge-oss/issues/56)) ([2f5707a](https://github.com/CTM-Labs/panya-charge-oss/commit/2f5707a66964db8099f42bb3fd04e292892922cf))
+
+
+### Refactoring
+
+* **proxy:** delete unreachable proxy relay subsystem ([#29](https://github.com/CTM-Labs/panya-charge-oss/issues/29)) ([35ddc33](https://github.com/CTM-Labs/panya-charge-oss/commit/35ddc3326ec6941c6a029a9e1df21eed1c4468f0)), closes [#26](https://github.com/CTM-Labs/panya-charge-oss/issues/26)
+
 ## 0.4.0
 
 ### Features
