@@ -308,6 +308,7 @@ func (h *Handler) OnMeterValues(chargePointId string, req *core.MeterValuesReque
 	defer cancel()
 
 	var sessionID string
+	justRecovered := false
 	if req.TransactionId != nil {
 		if sid, err := h.findSessionUUID(ctx, chargePointId, *req.TransactionId); err == nil {
 			sessionID = sid
@@ -337,6 +338,7 @@ func (h *Handler) OnMeterValues(chargePointId string, req *core.MeterValuesReque
 				h.logger.Error("failed to create recovered session", "err", err, "charger", chargePointId, "tx_id", *req.TransactionId)
 			} else {
 				sessionID = recoveredID
+				justRecovered = true
 				h.logger.Info("recovered active session after CSMS restart",
 					"charger", chargePointId,
 					"connector", req.ConnectorId,
@@ -390,6 +392,18 @@ func (h *Handler) OnMeterValues(chargePointId string, req *core.MeterValuesReque
 	if len(meterValues) > 0 {
 		if err := h.meterRepo.StoreMeterValues(ctx, meterValues); err != nil {
 			h.logger.Error("failed to store meter values", "err", err, "charger", chargePointId)
+		}
+	}
+
+	// Seed the recovered session's MeterStartWh from this first post-recovery
+	// reading, so session energy counts only energy delivered after recovery
+	// instead of the whole register value.
+	if justRecovered && sessionID != "" && energyWh > 0 {
+		if s, err := h.sessionRepo.GetSession(ctx, sessionID); err == nil && s != nil && s.MeterStartWh == 0 {
+			s.MeterStartWh = energyWh
+			if err := h.sessionRepo.UpdateSession(ctx, *s); err != nil {
+				h.logger.Error("failed to seed MeterStartWh on recovered session", "err", err, "charger", chargePointId, "session", sessionID)
+			}
 		}
 	}
 
