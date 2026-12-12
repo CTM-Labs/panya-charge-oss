@@ -479,27 +479,26 @@ func (s *Server) handlePostConfig(w http.ResponseWriter, r *http.Request) {
 
 	report := config.ClassifyChanges(current, candidate)
 
-	submittedToken := r.FormValue("confirm_token")
-	if submittedToken == "" && s.confirm != nil {
-		if report.Class == config.ApplyRebuild || report.Class == config.ApplyProcessRestart {
-			_, hasActive := falseActiveSession(s.applier)
-			activeResult := applyResult{
-				Action:                     "rebuild",
-				FieldsChanged:              report.Fields,
-				RequiresRebuild:            true,
-				ActiveSession:              hasActive,
-				ConfirmToken:               s.confirm.nonce,
-				ChargerReconfigureRequired: report.ChargerReconfigureRequired,
+	// Confirm flow: the HTMX confirm button posts only the token. A valid,
+	// unexpired token applies the stored candidate that was validated and
+	// shown when the pending rebuild was issued. Single-use.
+	confirmed := false
+	if submittedToken := r.FormValue("confirm_token"); submittedToken != "" {
+		if s.confirm == nil || s.confirm.candidate == nil ||
+			!subtleValidate(submittedToken, s.confirm.nonce) || time.Now().After(s.confirm.expires) {
+			s.confirm = nil
+			errMsg := "invalid or expired confirm token"
+			if htmx {
+				renderHTMLError(w, errMsg, http.StatusBadRequest)
+			} else {
+				jsonError(w, errMsg, http.StatusBadRequest)
 			}
-			if report.Class == config.ApplyProcessRestart {
-				activeResult.Action = "process_restart"
-				activeResult.RestartRequired = true
-				activeResult.RequiresRebuild = false
-				activeResult.ConfirmToken = ""
-			}
-			s.renderResult(w, r, &activeResult)
 			return
 		}
+		candidate = s.confirm.candidate
+		report = config.ClassifyChanges(current, candidate)
+		s.confirm = nil
+		confirmed = true
 	}
 
 	if report.Class == config.ApplyNone {
@@ -528,31 +527,34 @@ func (s *Server) handlePostConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Rebuild: check active session before saving
+	// Rebuild: check active session before saving (skipped when the user
+	// already confirmed the pending rebuild)
 	if report.Class == config.ApplyRebuild && s.applier != nil {
-		chargerIDs, hasActive := s.applier.HasActiveSession()
+		if !confirmed {
+			chargerIDs, hasActive := s.applier.HasActiveSession()
 
-		if hasActive {
-			nonce := newConfirmToken()
-			s.confirm = &confirmEntry{
-				nonce:     nonce,
-				fields:    report.Fields,
-				expires:   time.Now().Add(5 * time.Minute),
-				candidate: candidate,
+			if hasActive {
+				nonce := newConfirmToken()
+				s.confirm = &confirmEntry{
+					nonce:     nonce,
+					fields:    report.Fields,
+					expires:   time.Now().Add(5 * time.Minute),
+					candidate: candidate,
+				}
+				logAudit(slog.LevelInfo, "webui_config_saved", report.Fields, "rebuild_pending", hasActive, chargerIDs)
+				s.renderResult(w, r, &applyResult{
+					Action:                     "rebuild",
+					FieldsChanged:              report.Fields,
+					RequiresRebuild:            true,
+					ActiveSession:              true,
+					ConfirmToken:               nonce,
+					ChargerReconfigureRequired: report.ChargerReconfigureRequired,
+				})
+				return
 			}
-			logAudit(slog.LevelInfo, "webui_config_saved", report.Fields, "rebuild_pending", hasActive, chargerIDs)
-			s.renderResult(w, r, &applyResult{
-				Action:                     "rebuild",
-				FieldsChanged:              report.Fields,
-				RequiresRebuild:            true,
-				ActiveSession:              true,
-				ConfirmToken:               nonce,
-				ChargerReconfigureRequired: report.ChargerReconfigureRequired,
-			})
-			return
 		}
 
-		// PERSIST + REBUILD — no active session, safe to proceed
+		// PERSIST + REBUILD — safe to proceed (no active session, or confirmed)
 		if err := config.WriteAtomic(s.configPath, candidate); err != nil {
 			slog.Error("atomic write failed", "error", err)
 			errMsg := "atomic write failed: " + err.Error()
@@ -617,10 +619,6 @@ func (s *Server) handlePostConfig(w http.ResponseWriter, r *http.Request) {
 		Action:        "hot_reload",
 		FieldsChanged: report.Fields,
 	})
-}
-
-func falseActiveSession(_ Applier) ([]string, bool) {
-	return nil, false
 }
 
 func logAudit(level slog.Level, msg string, fields []string, action string, hasActive bool, chargerIDs []string) {
