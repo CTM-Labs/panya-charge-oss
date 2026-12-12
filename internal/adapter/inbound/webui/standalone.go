@@ -11,7 +11,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/chiabcc/panya-charge-oss/internal/adapter/inbound/webui"
+	"github.com/CTM-Labs/panya-charge-oss/internal/adapter/inbound/webui"
 )
 
 func main() {

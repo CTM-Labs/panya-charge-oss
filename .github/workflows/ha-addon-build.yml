@@ -65,7 +65,7 @@ jobs:
           platforms: linux/${{ matrix.arch == 'aarch64' && 'arm64' || 'amd64' }}
           push: true
           tags: |
-            ghcr.io/chiabcc/${{ matrix.arch }}-panya-charge-oss:latest
-            ghcr.io/chiabcc/${{ matrix.arch }}-panya-charge-oss:${{ steps.version.outputs.VERSION }}
+            ghcr.io/ctm-labs/${{ matrix.arch }}-panya-charge-oss:latest
+            ghcr.io/ctm-labs/${{ matrix.arch }}-panya-charge-oss:${{ steps.version.outputs.VERSION }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/chiabcc/panya-charge-oss/internal/config"
-	"github.com/chiabcc/panya-charge-oss/pkg/csms"
+	"github.com/CTM-Labs/panya-charge-oss/internal/config"
+	"github.com/CTM-Labs/panya-charge-oss/pkg/csms"
 )
 
 // Applier handles hot updates and facade rebuilds.

@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/chiabcc/panya-charge-oss/internal/config"
-	"github.com/chiabcc/panya-charge-oss/pkg/csms"
-	"github.com/chiabcc/panya-charge-oss/pkg/csmsfactory"
+	"github.com/CTM-Labs/panya-charge-oss/internal/config"
+	"github.com/CTM-Labs/panya-charge-oss/pkg/csms"
+	"github.com/CTM-Labs/panya-charge-oss/pkg/csmsfactory"
 )
 
 type webuiApplier struct {

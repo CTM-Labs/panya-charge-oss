@@ -35,7 +35,7 @@ See the **[Install Guide](add-on-install.md)** for step-by-step installation.
 
 Quick version:
 1. **Settings → Add-ons → Add-on Store → ⋮ → Repositories**
-2. Add: `https://github.com/chiabcc/panya-charge-oss`
+2. Add: `https://github.com/CTM-Labs/panya-charge-oss`
 3. Install **Panya Charge OSS**
 4. Set charging parameters and energy entity IDs in the Configuration tab
 5. Start the add-on

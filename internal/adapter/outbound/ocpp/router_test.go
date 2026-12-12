@@ -10,7 +10,7 @@ import (
 	"github.com/xBlaz3kx/ocpp-go/ocpp1.6/core"
 	"github.com/xBlaz3kx/ocpp-go/ocpp1.6/firmware"
 
-	"github.com/chiabcc/panya-charge-oss/internal/domain/proxy"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/proxy"
 )
 
 type fakeRelay struct {

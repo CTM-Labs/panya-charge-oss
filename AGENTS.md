@@ -78,7 +78,7 @@ go vet ./...            # Static analysis
 
 ## Issue Tracker
 
-See: https://github.com/chiabcc/panya-charge-oss/issues
+See: https://github.com/CTM-Labs/panya-charge-oss/issues
 
 ## HA Add-on Release Process
 
@@ -111,7 +111,7 @@ Rules:
 Before telling users to update, pull and test the exact GHCR image:
 
 ```bash
-docker pull ghcr.io/chiabcc/amd64-panya-charge-oss:X.Y.Z
-docker run --rm --entrypoint sh ghcr.io/chiabcc/amd64-panya-charge-oss:X.Y.Z -c 'cat /etc/alpine-release'
+docker pull ghcr.io/ctm-labs/amd64-panya-charge-oss:X.Y.Z
+docker run --rm --entrypoint sh ghcr.io/ctm-labs/amd64-panya-charge-oss:X.Y.Z -c 'cat /etc/alpine-release'
 # Run with mock options.json to verify start.sh works
 ```

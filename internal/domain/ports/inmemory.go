@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/chiabcc/panya-charge-oss/internal/domain/charger"
-	"github.com/chiabcc/panya-charge-oss/internal/domain/session"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/charger"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/session"
 )
 
 // InMemoryChargerRepository implements ChargerRepository with an in-memory store.

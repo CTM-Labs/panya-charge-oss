@@ -36,10 +36,20 @@ If you don't already have MQTT set up:
 4. Paste the repository URL and click **Add**:
 
    ```
-   https://github.com/chiabcc/panya-charge-oss
+   https://github.com/CTM-Labs/panya-charge-oss
    ```
 
 5. The **Panya Charge OSS** add-on will now appear in your store
+
+> **Migrating from the old repository URL:** If you installed the add-on from `https://github.com/chiabcc/panya-charge-oss`, you do not need to change anything: that URL redirects to `https://github.com/CTM-Labs/panya-charge-oss`, and Home Assistant keeps receiving updates through the redirect.
+>
+> To switch to the new URL anyway, do this in order, because Supervisor refuses to remove a repository that has an installed add-on:
+>
+> 1. In **Settings → Add-ons → Panya Charge OSS**, note your configuration values
+> 2. Uninstall the add-on
+> 3. **Settings → Add-ons → Add-on Store → ⋮ → Repositories**, remove `https://github.com/chiabcc/panya-charge-oss`, add `https://github.com/CTM-Labs/panya-charge-oss`
+> 4. Install **Panya Charge OSS** from the new repository
+> 5. Re-enter your configuration values
 
 ---
 

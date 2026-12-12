@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/chiabcc/panya-charge-oss/internal/domain/charger"
-	"github.com/chiabcc/panya-charge-oss/internal/domain/session"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/charger"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/session"
 )
 
 var ctx = context.Background()

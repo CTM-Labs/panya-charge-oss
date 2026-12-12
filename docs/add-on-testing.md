@@ -167,12 +167,12 @@ Pushes a git tag to trigger the GitHub Actions multi-arch build. The image lands
    gh run watch
    ```
 
-   Or check: https://github.com/chiabcc/panya-charge-oss/actions
+   Or check: https://github.com/CTM-Labs/panya-charge-oss/actions
 
 3. In HAOS, add the repository (if not already added):
 
    - Settings → Add-ons → Add-on Store → ⋮ → Repositories
-   - Add: `https://github.com/chiabcc/panya-charge-oss`
+   - Add: `https://github.com/CTM-Labs/panya-charge-oss`
 
 4. Find "Panya Charge OSS" → Install → Configure → Start
 

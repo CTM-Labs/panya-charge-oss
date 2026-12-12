@@ -3,11 +3,9 @@
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability in panya-charge-oss, please report it
-responsibly using one of these channels:
+responsibly via **GitHub Security Advisories**:
 
-1. **GitHub Security Advisories** (preferred) —
-   [Report a vulnerability](https://github.com/chiabcc/panya-charge-oss/security/advisories/new)
-2. **Email** — security@chiabcc.com
+- [Report a vulnerability](https://github.com/CTM-Labs/panya-charge-oss/security/advisories/new)
 
 Do not open a public issue or pull request for security vulnerabilities.
 

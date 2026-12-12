@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chiabcc/panya-charge-oss/internal/config"
+	"github.com/CTM-Labs/panya-charge-oss/internal/config"
 )
 
 const testToken = "test-token-32-chars-minimum-xx"

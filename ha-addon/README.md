@@ -1,6 +1,6 @@
 # Home Assistant Add-on — Panya Charge OSS
 
-Home Assistant add-on for [panya-charge-oss](https://github.com/chiabcc/panya-charge-oss) — an OCPP 1.6-J protocol bridge that connects EV chargers to Home Assistant via MQTT, enabling smart charging with solar surplus optimization.
+Home Assistant add-on for [panya-charge-oss](https://github.com/CTM-Labs/panya-charge-oss) — an OCPP 1.6-J protocol bridge that connects EV chargers to Home Assistant via MQTT, enabling smart charging with solar surplus optimization.
 
 ## Prerequisites
 

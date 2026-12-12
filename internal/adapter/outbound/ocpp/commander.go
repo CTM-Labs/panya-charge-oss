@@ -11,7 +11,7 @@ import (
 	"github.com/xBlaz3kx/ocpp-go/ocpp1.6/smartcharging"
 	"github.com/xBlaz3kx/ocpp-go/ocpp1.6/types"
 
-	"github.com/chiabcc/panya-charge-oss/internal/domain/ports"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/ports"
 )
 
 // chargingProfileSender is a narrow interface covering the OCPP commands

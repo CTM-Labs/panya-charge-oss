@@ -3,9 +3,9 @@ package csmsfactory
 import (
 	"fmt"
 
-	"github.com/chiabcc/panya-charge-oss/internal/config"
-	internalcsms "github.com/chiabcc/panya-charge-oss/internal/csms"
-	"github.com/chiabcc/panya-charge-oss/pkg/csms"
+	"github.com/CTM-Labs/panya-charge-oss/internal/config"
+	internalcsms "github.com/CTM-Labs/panya-charge-oss/internal/csms"
+	"github.com/CTM-Labs/panya-charge-oss/pkg/csms"
 )
 
 type Config struct {

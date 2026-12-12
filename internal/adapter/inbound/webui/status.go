@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/chiabcc/panya-charge-oss/pkg/csms"
+	"github.com/CTM-Labs/panya-charge-oss/pkg/csms"
 )
 
 // StatusProvider provides runtime status data for the read-only status page.

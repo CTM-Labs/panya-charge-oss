@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/chiabcc/panya-charge-oss/internal/domain/charger"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/charger"
 )
 
 func buildTestPayloads(t *testing.T, c charger.Charger) []discoveryPayload {
