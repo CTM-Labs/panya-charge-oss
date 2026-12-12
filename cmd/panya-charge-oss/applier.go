@@ -43,12 +43,13 @@ func (a *webuiApplier) Rebuild(cfg *config.Config) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
-	a.facade.Stop()
-
+	// Build the new facade first: if construction fails, the old facade must
+	// keep running so charging control never goes dark.
 	newFacade, err := buildFacade(cfg)
 	if err != nil {
 		return err
 	}
+	a.facade.Stop()
 	a.facade = newFacade
 	go runFacade(newFacade, a.ctx)
 	slog.Info("csms rebuilt from webui config",
