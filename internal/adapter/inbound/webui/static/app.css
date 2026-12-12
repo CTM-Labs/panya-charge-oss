@@ -274,6 +274,21 @@ input:disabled{opacity:.5;color:var(--ink-3)}
     margin-top:4px;
 }
 
+.ocpp-actions{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-top:6px;
+}
+
+.copy-btn{
+    padding:.3rem .8rem;
+    background:var(--surface-2);
+    font-size:.75rem;
+}
+
+.copy-feedback{font-size:.7rem;color:var(--ink-3)}
+
 .status-row{
     display:flex;
     align-items:center;

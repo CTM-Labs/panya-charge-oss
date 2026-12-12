@@ -24,7 +24,12 @@
 
         <div class="section">
             <div class="section-name">OCPP URL</div>
-            <code class="ocpp-url" id="ocpp-url">ws://&lt;HA-IP&gt;:{{ .OCPPPort }}/</code>
+            {{$path := or .OCPPPath "/{ws}"}}
+            <code class="ocpp-url" id="ocpp-url">ws://&lt;HA-IP&gt;:{{ .OCPPPort }}{{$path}}</code>
+            <div class="ocpp-actions">
+                <button type="button" class="btn-ghost copy-btn" id="copy-ocpp-url">Copy URL</button>
+                <span class="copy-feedback" id="ocpp-copy-feedback" role="status" aria-live="polite"></span>
+            </div>
             <div class="helper">Set this as your charger's CSMS / OCPP backend URL</div>
         </div>
 
@@ -112,8 +117,39 @@
     </div>
     <script>
         (function () {
+            var path = '{{$path}}';
+            var url = 'ws://' + window.location.hostname + ':{{ .OCPPPort }}' + path;
             var el = document.getElementById('ocpp-url');
-            if (el) el.textContent = 'ws://' + window.location.hostname + ':{{ .OCPPPort }}/';
+            if (el) el.textContent = url;
+
+            var btn = document.getElementById('copy-ocpp-url');
+            var feedback = document.getElementById('ocpp-copy-feedback');
+            if (!btn || !feedback) return;
+            btn.addEventListener('click', function () {
+                function report(ok) {
+                    feedback.textContent = ok ? 'Copied to clipboard' : 'Copy failed — select the URL and copy manually';
+                    btn.textContent = ok ? 'Copied ✓' : 'Copy URL';
+                    setTimeout(function () { btn.textContent = 'Copy URL'; }, 2000);
+                }
+                function fallback() {
+                    var ta = document.createElement('textarea');
+                    ta.value = url;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    var ok = false;
+                    try { ok = document.execCommand('copy'); } catch (err) {}
+                    document.body.removeChild(ta);
+                    report(ok);
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(url).then(function () { report(true); }, fallback);
+                } else {
+                    fallback();
+                }
+            });
         })();
     </script>
 </body>
