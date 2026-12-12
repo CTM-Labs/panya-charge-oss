@@ -106,14 +106,6 @@ func (p *Publisher) PublishChargingState(chargerID string, charging bool) {
 	p.publish(fmt.Sprintf("charge/%s/charging_state", chargerID), val, false)
 }
 
-func (p *Publisher) PublishProxyState(chargerID string, connected bool) {
-	val := "OFF"
-	if connected {
-		val = "ON"
-	}
-	p.publish(fmt.Sprintf("charge/%s/proxy_connected", chargerID), val, true)
-}
-
 func (p *Publisher) PublishChargerMode(chargerID, mode string) {
 	p.publish(fmt.Sprintf("charge/%s/mode", chargerID), mode, true)
 }

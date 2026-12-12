@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/chiabcc/panya-charge-oss/internal/domain/charger"
-	"github.com/chiabcc/panya-charge-oss/internal/domain/proxy"
 	"github.com/chiabcc/panya-charge-oss/internal/domain/session"
 )
 
@@ -65,7 +64,6 @@ type EventPublisher interface {
 	PublishChargerOnline(chargerID string, online bool)
 	PublishChargerCurrent(chargerID string, amps int)
 	PublishChargingState(chargerID string, charging bool)
-	PublishProxyState(chargerID string, connected bool)
 	PublishChargerMode(chargerID string, mode string)
 	PublishSmartChargingEnabled(enabled bool)
 	PublishSolarThreshold(chargerID string, watts int)
@@ -73,7 +71,7 @@ type EventPublisher interface {
 
 // DiscoveryPublisher publishes Home Assistant MQTT auto-discovery payloads.
 type DiscoveryPublisher interface {
-	PublishDiscovery(c charger.Charger, minAmps, maxAmps int, proxyEnabled bool)
+	PublishDiscovery(c charger.Charger, minAmps, maxAmps int)
 }
 
 // CommandReceiver is the inbound port for receiving commands from HA (via MQTT).
@@ -124,14 +122,14 @@ type NoOpEnergySource struct{}
 
 var _ EnergySource = (*NoOpEnergySource)(nil)
 
-func (NoOpEnergySource) Start(context.Context)    {}
-func (NoOpEnergySource) Stop()                    {}
-func (NoOpEnergySource) GetGridPowerW() float64          { return 0 }
-func (NoOpEnergySource) GetSolarPowerW() float64         { return 0 }
-func (NoOpEnergySource) GetConsumptionPowerW() float64   { return 0 }
-func (NoOpEnergySource) IsStale(time.Duration) bool      { return true }
-func (NoOpEnergySource) IsGridStale(time.Duration) bool  { return true }
-func (NoOpEnergySource) IsSolarAvailable(time.Duration) bool { return false }
+func (NoOpEnergySource) Start(context.Context)                     {}
+func (NoOpEnergySource) Stop()                                     {}
+func (NoOpEnergySource) GetGridPowerW() float64                    { return 0 }
+func (NoOpEnergySource) GetSolarPowerW() float64                   { return 0 }
+func (NoOpEnergySource) GetConsumptionPowerW() float64             { return 0 }
+func (NoOpEnergySource) IsStale(time.Duration) bool                { return true }
+func (NoOpEnergySource) IsGridStale(time.Duration) bool            { return true }
+func (NoOpEnergySource) IsSolarAvailable(time.Duration) bool       { return false }
 func (NoOpEnergySource) IsConsumptionAvailable(time.Duration) bool { return false }
 
 // ChargerCommander sends OCPP commands to a charger.
@@ -145,10 +143,4 @@ type ChargerCommander interface {
 	RemoteStopTransaction(chargerID string, transactionID int) error
 	// ClearChargingProfile removes charging profiles from the charger.
 	ClearChargingProfile(chargerID string, connectorID int) error
-}
-
-// ProxyConfigRepository persists per-charger upstream relay configuration.
-type ProxyConfigRepository interface {
-	GetProxyConfig(ctx context.Context, chargerID string) (*proxy.ProxyConfig, error)
-	UpsertProxyConfig(ctx context.Context, cfg proxy.ProxyConfig) error
 }

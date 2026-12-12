@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	inmqtt "github.com/chiabcc/panya-charge-oss/internal/adapter/inbound/mqtt"
 	iha "github.com/chiabcc/panya-charge-oss/internal/adapter/inbound/ha"
+	inmqtt "github.com/chiabcc/panya-charge-oss/internal/adapter/inbound/mqtt"
 	outmqtt "github.com/chiabcc/panya-charge-oss/internal/adapter/outbound/mqtt"
 	"github.com/chiabcc/panya-charge-oss/internal/adapter/outbound/ocpp"
 	"github.com/chiabcc/panya-charge-oss/internal/config"
@@ -31,7 +31,6 @@ type CSMS struct {
 	chargerRepo *ports.InMemoryChargerRepository
 	sessionRepo *ports.InMemorySessionRepository
 	meterRepo   *ports.InMemoryMeterRepository
-	proxyRepo   *ports.InMemoryProxyConfigRepository
 
 	handler    *ocpp.Handler
 	controller *ocpp.Controller
@@ -59,7 +58,6 @@ func New(cfg config.Config) (*CSMS, error) {
 	chargerRepo := ports.NewInMemoryChargerRepository()
 	sessionRepo := ports.NewInMemorySessionRepository()
 	meterRepo := ports.NewInMemoryMeterRepository()
-	proxyRepo := ports.NewInMemoryProxyConfigRepository()
 
 	emitter := pkgcsms.NewEmitter(0, logger)
 
@@ -101,10 +99,8 @@ func New(cfg config.Config) (*CSMS, error) {
 		chargerRepo,
 		sessionRepo,
 		meterRepo,
-		proxyRepo,
 		publisher,
 		publisher,
-		nil,
 		cfg.Charging.MinAmps,
 		cfg.Charging.MaxAmps,
 		logger,
@@ -181,7 +177,6 @@ func New(cfg config.Config) (*CSMS, error) {
 		chargerRepo: chargerRepo,
 		sessionRepo: sessionRepo,
 		meterRepo:   meterRepo,
-		proxyRepo:   proxyRepo,
 		handler:     handler,
 		controller:  controller,
 		calc:        calc,
@@ -386,11 +381,11 @@ func (c *CSMS) MQTTStatus() (bool, string) {
 func (c *CSMS) ChargingState() pkgcsms.ChargingState {
 	state := c.controller.State()
 	return pkgcsms.ChargingState{
-		CurrentAmps:    state.CurrentAmps,
-		GridPowerW:     state.GridPowerW,
-		SolarPowerW:    state.SolarPowerW,
-		ConsumptionW:   state.ConsumptionW,
-		Enabled:        state.Enabled,
+		CurrentAmps:  state.CurrentAmps,
+		GridPowerW:   state.GridPowerW,
+		SolarPowerW:  state.SolarPowerW,
+		ConsumptionW: state.ConsumptionW,
+		Enabled:      state.Enabled,
 	}
 }
 

@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/chiabcc/panya-charge-oss/internal/domain/charger"
-	"github.com/chiabcc/panya-charge-oss/internal/domain/proxy"
 	"github.com/chiabcc/panya-charge-oss/internal/domain/session"
 )
 
@@ -258,22 +257,6 @@ func TestInMemoryMeterRepository_PurgeOlderThan(t *testing.T) {
 
 	all, _ := repo.GetMeterValues(ctx, "C1", time.Time{}, t0.Add(time.Minute))
 	assert.Len(t, all, 2)
-}
-
-func TestInMemoryProxyConfigRepository(t *testing.T) {
-	repo := NewInMemoryProxyConfigRepository()
-
-	got, err := repo.GetProxyConfig(ctx, "C1")
-	require.NoError(t, err)
-	assert.Nil(t, got)
-
-	cfg := proxy.ProxyConfig{ChargerID: "C1", ProxyEnabled: true}
-	require.NoError(t, repo.UpsertProxyConfig(ctx, cfg))
-
-	got, err = repo.GetProxyConfig(ctx, "C1")
-	require.NoError(t, err)
-	require.NotNil(t, got)
-	assert.True(t, got.ProxyEnabled)
 }
 
 func TestInMemoryChargerRepository_Concurrent(t *testing.T) {

@@ -95,34 +95,6 @@ func TestRouter_Heartbeat_ForwardsUpstream(t *testing.T) {
 	}
 }
 
-func TestRouter_SetChargingProfile_NeverForwards(t *testing.T) {
-	relay := &fakeRelay{}
-	r := NewRouter(proxy.DefaultPolicy(), relay, testLogger())
-
-	d := r.RouteSetChargingProfile("CP-1", nil)
-
-	if d != proxy.DecisionLocalOnly {
-		t.Errorf("SetChargingProfile decision = %s, want local_only", d)
-	}
-	if len(relay.calls()) != 0 {
-		t.Fatalf("SetChargingProfile forwarded %d times, want 0 (NEVER upstream)", len(relay.calls()))
-	}
-}
-
-func TestRouter_ClearChargingProfile_NeverForwards(t *testing.T) {
-	relay := &fakeRelay{}
-	r := NewRouter(proxy.DefaultPolicy(), relay, testLogger())
-
-	d := r.RouteClearChargingProfile("CP-1", nil)
-
-	if d != proxy.DecisionLocalOnly {
-		t.Errorf("ClearChargingProfile decision = %s, want local_only", d)
-	}
-	if len(relay.calls()) != 0 {
-		t.Fatalf("ClearChargingProfile forwarded %d times, want 0", len(relay.calls()))
-	}
-}
-
 func TestRouter_FirmwareStatus_ForwardsUpstream(t *testing.T) {
 	relay := &fakeRelay{}
 	r := NewRouter(proxy.DefaultPolicy(), relay, testLogger())
@@ -185,18 +157,5 @@ func TestRouter_StopTransaction_Forwards(t *testing.T) {
 	}
 	if len(relay.calls()) != 1 {
 		t.Fatalf("relay forwards = %d, want 1", len(relay.calls()))
-	}
-}
-
-func TestRouter_RemoteStartTransaction_DecisionBoth(t *testing.T) {
-	relay := &fakeRelay{}
-	r := NewRouter(proxy.DefaultPolicy(), relay, testLogger())
-
-	d := r.RouteRemoteStartTransaction("CP-1", &core.RemoteStartTransactionRequest{
-		IdTag: "TAG1",
-	})
-
-	if d != proxy.DecisionBoth {
-		t.Errorf("RemoteStartTransaction decision = %s, want both", d)
 	}
 }

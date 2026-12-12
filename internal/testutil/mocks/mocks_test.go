@@ -325,14 +325,14 @@ func TestMockEventPublisher_Reset(t *testing.T) {
 func TestMockDiscoveryPublisher(t *testing.T) {
 	m := mocks.NewMockDiscoveryPublisher()
 
-	m.PublishDiscovery(charger.Charger{ID: "ABB-001"}, 6, 32, true)
+	m.PublishDiscovery(charger.Charger{ID: "ABB-001"}, 6, 32)
 	if m.CallCount() != 1 {
 		t.Errorf("CallCount() = %d, want 1", m.CallCount())
 	}
 
 	call := m.DiscoveryCalls[0]
-	if call.Charger.ID != "ABB-001" || call.MinAmps != 6 || call.MaxAmps != 32 || !call.ProxyEnabled {
-		t.Errorf("DiscoveryCalls[0] = %+v, want Charger.ID=ABB-001 MinAmps=6 MaxAmps=32 ProxyEnabled=true", call)
+	if call.Charger.ID != "ABB-001" || call.MinAmps != 6 || call.MaxAmps != 32 {
+		t.Errorf("DiscoveryCalls[0] = %+v, want Charger.ID=ABB-001 MinAmps=6 MaxAmps=32", call)
 	}
 
 	m.Reset()
