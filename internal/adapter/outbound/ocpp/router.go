@@ -6,7 +6,6 @@ import (
 
 	"github.com/xBlaz3kx/ocpp-go/ocpp1.6/core"
 	"github.com/xBlaz3kx/ocpp-go/ocpp1.6/firmware"
-	"github.com/xBlaz3kx/ocpp-go/ocpp1.6/smartcharging"
 
 	"github.com/chiabcc/panya-charge-oss/internal/domain/proxy"
 )
@@ -47,22 +46,14 @@ func NewRouter(policy proxy.Policy, relay Relay, logger *slog.Logger) *Router {
 	}
 }
 
-func (r *Router) decide(chargePointID string, dir proxy.Direction, action string) proxy.RouteDecision {
-	d := r.policy.Decide(dir, action)
+func (r *Router) decide(chargePointID string, action string) proxy.RouteDecision {
+	d := r.policy.Decide(action)
 	r.logger.LogAttrs(context.Background(), slog.LevelDebug, "router: route",
 		slog.String("charger", chargePointID),
 		slog.String("action", action),
-		slog.String("direction", dirString(dir)),
 		slog.String("decision", d.String()),
 	)
 	return d
-}
-
-func dirString(dir proxy.Direction) string {
-	if dir == proxy.DirectionOutbound {
-		return "outbound"
-	}
-	return "inbound"
 }
 
 func (r *Router) forwardAsync(chargePointID string, action string, req any) {
@@ -76,7 +67,7 @@ func (r *Router) forwardAsync(chargePointID string, action string, req any) {
 }
 
 func (r *Router) RouteBootNotification(chargePointID string, req *core.BootNotificationRequest) proxy.RouteDecision {
-	d := r.decide(chargePointID, proxy.DirectionInbound, proxy.ActionBootNotification)
+	d := r.decide(chargePointID, proxy.ActionBootNotification)
 	if d.ShouldForward() {
 		r.forwardAsync(chargePointID, proxy.ActionBootNotification, req)
 	}
@@ -84,7 +75,7 @@ func (r *Router) RouteBootNotification(chargePointID string, req *core.BootNotif
 }
 
 func (r *Router) RouteAuthorize(chargePointID string, req *core.AuthorizeRequest) proxy.RouteDecision {
-	d := r.decide(chargePointID, proxy.DirectionInbound, proxy.ActionAuthorize)
+	d := r.decide(chargePointID, proxy.ActionAuthorize)
 	if d.ShouldForward() {
 		r.forwardAsync(chargePointID, proxy.ActionAuthorize, req)
 	}
@@ -92,7 +83,7 @@ func (r *Router) RouteAuthorize(chargePointID string, req *core.AuthorizeRequest
 }
 
 func (r *Router) RouteDataTransfer(chargePointID string, req *core.DataTransferRequest) proxy.RouteDecision {
-	d := r.decide(chargePointID, proxy.DirectionInbound, proxy.ActionDataTransfer)
+	d := r.decide(chargePointID, proxy.ActionDataTransfer)
 	if d.ShouldForward() {
 		r.forwardAsync(chargePointID, proxy.ActionDataTransfer, req)
 	}
@@ -100,7 +91,7 @@ func (r *Router) RouteDataTransfer(chargePointID string, req *core.DataTransferR
 }
 
 func (r *Router) RouteHeartbeat(chargePointID string, req *core.HeartbeatRequest) proxy.RouteDecision {
-	d := r.decide(chargePointID, proxy.DirectionInbound, proxy.ActionHeartbeat)
+	d := r.decide(chargePointID, proxy.ActionHeartbeat)
 	if d.ShouldForward() {
 		r.forwardAsync(chargePointID, proxy.ActionHeartbeat, req)
 	}
@@ -108,7 +99,7 @@ func (r *Router) RouteHeartbeat(chargePointID string, req *core.HeartbeatRequest
 }
 
 func (r *Router) RouteStatusNotification(chargePointID string, req *core.StatusNotificationRequest) proxy.RouteDecision {
-	d := r.decide(chargePointID, proxy.DirectionInbound, proxy.ActionStatusNotification)
+	d := r.decide(chargePointID, proxy.ActionStatusNotification)
 	if d.ShouldForward() {
 		r.forwardAsync(chargePointID, proxy.ActionStatusNotification, req)
 	}
@@ -116,7 +107,7 @@ func (r *Router) RouteStatusNotification(chargePointID string, req *core.StatusN
 }
 
 func (r *Router) RouteMeterValues(chargePointID string, req *core.MeterValuesRequest) proxy.RouteDecision {
-	d := r.decide(chargePointID, proxy.DirectionInbound, proxy.ActionMeterValues)
+	d := r.decide(chargePointID, proxy.ActionMeterValues)
 	if d.ShouldForward() {
 		r.forwardAsync(chargePointID, proxy.ActionMeterValues, req)
 	}
@@ -124,7 +115,7 @@ func (r *Router) RouteMeterValues(chargePointID string, req *core.MeterValuesReq
 }
 
 func (r *Router) RouteStartTransaction(chargePointID string, req *core.StartTransactionRequest) proxy.RouteDecision {
-	d := r.decide(chargePointID, proxy.DirectionInbound, proxy.ActionStartTransaction)
+	d := r.decide(chargePointID, proxy.ActionStartTransaction)
 	if d.ShouldForward() {
 		r.forwardAsync(chargePointID, proxy.ActionStartTransaction, req)
 	}
@@ -132,7 +123,7 @@ func (r *Router) RouteStartTransaction(chargePointID string, req *core.StartTran
 }
 
 func (r *Router) RouteStopTransaction(chargePointID string, req *core.StopTransactionRequest) proxy.RouteDecision {
-	d := r.decide(chargePointID, proxy.DirectionInbound, proxy.ActionStopTransaction)
+	d := r.decide(chargePointID, proxy.ActionStopTransaction)
 	if d.ShouldForward() {
 		r.forwardAsync(chargePointID, proxy.ActionStopTransaction, req)
 	}
@@ -140,7 +131,7 @@ func (r *Router) RouteStopTransaction(chargePointID string, req *core.StopTransa
 }
 
 func (r *Router) RouteFirmwareStatusNotification(chargePointID string, req *firmware.FirmwareStatusNotificationRequest) proxy.RouteDecision {
-	d := r.decide(chargePointID, proxy.DirectionInbound, proxy.ActionFirmwareStatusNotification)
+	d := r.decide(chargePointID, proxy.ActionFirmwareStatusNotification)
 	if d.ShouldForward() {
 		r.forwardAsync(chargePointID, proxy.ActionFirmwareStatusNotification, req)
 	}
@@ -148,39 +139,9 @@ func (r *Router) RouteFirmwareStatusNotification(chargePointID string, req *firm
 }
 
 func (r *Router) RouteDiagnosticsStatusNotification(chargePointID string, req *firmware.DiagnosticsStatusNotificationRequest) proxy.RouteDecision {
-	d := r.decide(chargePointID, proxy.DirectionInbound, proxy.ActionDiagnosticsStatusNotification)
+	d := r.decide(chargePointID, proxy.ActionDiagnosticsStatusNotification)
 	if d.ShouldForward() {
 		r.forwardAsync(chargePointID, proxy.ActionDiagnosticsStatusNotification, req)
 	}
-	return d
-}
-
-func (r *Router) RouteSetChargingProfile(chargePointID string, req *smartcharging.SetChargingProfileRequest) proxy.RouteDecision {
-	d := r.policy.Decide(proxy.DirectionOutbound, proxy.ActionSetChargingProfile)
-	r.logger.Debug("router: outbound route",
-		"charger", chargePointID,
-		"action", proxy.ActionSetChargingProfile,
-		"decision", d.String(),
-	)
-	return d
-}
-
-func (r *Router) RouteClearChargingProfile(chargePointID string, req *smartcharging.ClearChargingProfileRequest) proxy.RouteDecision {
-	d := r.policy.Decide(proxy.DirectionOutbound, proxy.ActionClearChargingProfile)
-	r.logger.Debug("router: outbound route",
-		"charger", chargePointID,
-		"action", proxy.ActionClearChargingProfile,
-		"decision", d.String(),
-	)
-	return d
-}
-
-func (r *Router) RouteRemoteStartTransaction(chargePointID string, req *core.RemoteStartTransactionRequest) proxy.RouteDecision {
-	d := r.decide(chargePointID, proxy.DirectionOutbound, proxy.ActionRemoteStartTransaction)
-	return d
-}
-
-func (r *Router) RouteRemoteStopTransaction(chargePointID string, req *core.RemoteStopTransactionRequest) proxy.RouteDecision {
-	d := r.decide(chargePointID, proxy.DirectionOutbound, proxy.ActionRemoteStopTransaction)
 	return d
 }
