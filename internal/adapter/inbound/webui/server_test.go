@@ -251,9 +251,9 @@ func TestHandleStatusShowsFullOCPPURL(t *testing.T) {
 	if !strings.Contains(body, "ws://&lt;HA-IP&gt;:8887/{ws}") {
 		t.Errorf("rendered URL missing path; body:\n%s", body)
 	}
-	// JS-built URL must include the configured path too.
-	if !strings.Contains(body, "':8887' + path") {
-		t.Errorf("JS URL construction missing configured path; body:\n%s", body)
+	// The path must appear in the JS URL construction too (code element + script = 2 sites).
+	if n := strings.Count(body, "{ws}"); n != 2 {
+		t.Errorf("path rendered %d times, want 2 (code element and JS); body:\n%s", n, body)
 	}
 	// Copy button with screen-reader feedback must be present.
 	if !strings.Contains(body, `id="copy-ocpp-url"`) || !strings.Contains(body, `aria-live="polite"`) {

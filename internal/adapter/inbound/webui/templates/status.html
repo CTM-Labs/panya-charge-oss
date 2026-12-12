@@ -24,9 +24,10 @@
 
         <div class="section">
             <div class="section-name">OCPP URL</div>
-            <code class="ocpp-url" id="ocpp-url">ws://&lt;HA-IP&gt;:{{ .OCPPPort }}{{ if .OCPPPath }}{{ .OCPPPath }}{{ else }}/{ws}{{ end }}</code>
+            {{$path := or .OCPPPath "/{ws}"}}
+            <code class="ocpp-url" id="ocpp-url">ws://&lt;HA-IP&gt;:{{ .OCPPPort }}{{$path}}</code>
             <div class="ocpp-actions">
-                <button type="button" class="copy-btn" id="copy-ocpp-url">Copy URL</button>
+                <button type="button" class="btn-ghost copy-btn" id="copy-ocpp-url">Copy URL</button>
                 <span class="copy-feedback" id="ocpp-copy-feedback" role="status" aria-live="polite"></span>
             </div>
             <div class="helper">Set this as your charger's CSMS / OCPP backend URL</div>
@@ -116,7 +117,7 @@
     </div>
     <script>
         (function () {
-            var path = '{{ if .OCPPPath }}{{ .OCPPPath }}{{ else }}/{ws}{{ end }}';
+            var path = '{{$path}}';
             var url = 'ws://' + window.location.hostname + ':{{ .OCPPPort }}' + path;
             var el = document.getElementById('ocpp-url');
             if (el) el.textContent = url;
