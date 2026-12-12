@@ -104,7 +104,7 @@ func TestClassify(t *testing.T) {
 			wantWarn:  false,
 		},
 		{
-			name: "hot: webui.token",
+			name: "process restart: webui.token",
 			old: func() *Config {
 				cfg := newConfig()
 				cfg.WebUI.Token = ""
@@ -115,7 +115,7 @@ func TestClassify(t *testing.T) {
 				cfg.WebUI.Token = "secret-token"
 				return cfg
 			}(),
-			wantClass: ApplyHot,
+			wantClass: ApplyProcessRestart,
 			wantFields: []string{"webui.token"},
 			wantWarn:  false,
 		},

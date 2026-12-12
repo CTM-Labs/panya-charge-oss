@@ -802,3 +802,25 @@ func TestNewServerAuthRequiredWithToken(t *testing.T) {
 		t.Errorf("status = %d, want 302 redirect to login", rec.Code)
 	}
 }
+func TestWebUITokenClassIsProcessRestart(t *testing.T) {
+	t.Parallel()
+
+	cfgPath := setupTestConfig(t)
+	srv := NewServer(cfgPath, ":0", "tok", true, nil)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/config", nil)
+	req.AddCookie(&http.Cookie{Name: sessionCookieName, Value: "tok"})
+	rec := httptest.NewRecorder()
+	srv.mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d; body: %s", rec.Code, rec.Body.String())
+	}
+	var dto configDTO
+	if err := json.NewDecoder(rec.Body).Decode(&dto); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if got := dto.ApplyClasses["webui.token"]; got != "process_restart" {
+		t.Errorf("DTO apply_classes[webui.token] = %q, want process_restart (token is bound at server construction)", got)
+	}
+}
