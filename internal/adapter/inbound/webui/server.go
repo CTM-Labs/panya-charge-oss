@@ -265,7 +265,7 @@ func buildConfigDTO(ec *config.EffectiveConfig) *configDTO {
 			"mqtt.disconnect_threshold_sec":   "rebuild",
 			"webui.enabled":                   "process_restart",
 			"webui.listen":                    "process_restart",
-			"webui.token":                     "hot",
+			"webui.token":                     "process_restart",
 		},
 	}
 
@@ -352,7 +352,7 @@ var applyClasses = map[string]string{
 	"charging.default_amps":           "hot",
 	"webui.enabled":                   "process_restart",
 	"webui.listen":                    "process_restart",
-	"webui.token":                     "hot",
+	"webui.token":                     "process_restart",
 }
 
 func buildConfigFormVM(ec *config.EffectiveConfig) *configFormVM {
@@ -653,8 +653,7 @@ func applyHot(applier Applier, old, new *config.Config) error {
 		}
 	}
 
-	// WebUI token: re-token is applied by reloading effective config on next auth check
-	slog.Info("webui hot applied", "fields", "charging,log_level,token")
+	slog.Info("webui hot applied", "fields", "charging,log_level")
 	return nil
 }
 

@@ -93,7 +93,7 @@ func ClassifyChanges(old, new *Config) ChangeReport {
 	}
 	if old.WebUI.Token != new.WebUI.Token {
 		report.Fields = append(report.Fields, "webui.token")
-		report.Class = max(report.Class, ApplyHot)
+		report.Class = max(report.Class, ApplyProcessRestart)
 	}
 
 	return report
