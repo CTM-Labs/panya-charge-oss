@@ -8,10 +8,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/chiabcc/panya-charge-oss/internal/domain/charger"
-	"github.com/chiabcc/panya-charge-oss/internal/domain/ports"
-	"github.com/chiabcc/panya-charge-oss/internal/domain/smartcharging"
-	"github.com/chiabcc/panya-charge-oss/pkg/csms"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/charger"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/ports"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/smartcharging"
+	"github.com/CTM-Labs/panya-charge-oss/pkg/csms"
 )
 
 type Controller struct {

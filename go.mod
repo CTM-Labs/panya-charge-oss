@@ -1,4 +1,4 @@
-module github.com/chiabcc/panya-charge-oss
+module github.com/CTM-Labs/panya-charge-oss
 
 go 1.25
 

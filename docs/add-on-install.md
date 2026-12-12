@@ -36,10 +36,12 @@ If you don't already have MQTT set up:
 4. Paste the repository URL and click **Add**:
 
    ```
-   https://github.com/chiabcc/panya-charge-oss
+   https://github.com/CTM-Labs/panya-charge-oss
    ```
 
 5. The **Panya Charge OSS** add-on will now appear in your store
+
+> **Migrating from the old repository URL:** If you previously installed the add-on from `https://github.com/chiabcc/panya-charge-oss`, note your current configuration, remove the old repository in **Settings → Add-ons → Add-on Store → ⋮ → Repositories**, add `https://github.com/CTM-Labs/panya-charge-oss`, and reinstall **Panya Charge OSS** to receive future updates.
 
 ---
 

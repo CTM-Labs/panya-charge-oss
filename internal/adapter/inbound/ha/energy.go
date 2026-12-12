@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/chiabcc/panya-charge-oss/internal/domain/ports"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/ports"
 )
 
 const pollInterval = 10 * time.Second

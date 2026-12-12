@@ -9,7 +9,7 @@ import (
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 
-	"github.com/chiabcc/panya-charge-oss/internal/domain/charger"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/charger"
 )
 
 type Publisher struct {

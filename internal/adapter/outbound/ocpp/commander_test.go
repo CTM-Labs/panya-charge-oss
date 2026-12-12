@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chiabcc/panya-charge-oss/internal/domain/ports"
-	"github.com/chiabcc/panya-charge-oss/internal/domain/session"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/ports"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/session"
 	"github.com/xBlaz3kx/ocpp-go/ocpp1.6/core"
 	"github.com/xBlaz3kx/ocpp-go/ocpp1.6/smartcharging"
 	"github.com/xBlaz3kx/ocpp-go/ocpp1.6/types"

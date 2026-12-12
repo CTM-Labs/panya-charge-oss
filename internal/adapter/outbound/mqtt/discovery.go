@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/chiabcc/panya-charge-oss/internal/domain/charger"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/charger"
 )
 
 // HA MQTT Discovery spec: https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery

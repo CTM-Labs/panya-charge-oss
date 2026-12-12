@@ -31,7 +31,7 @@ cross-compilation straightforward.
 ## Getting the Source
 
 ```bash
-git clone https://github.com/chiabcc/panya-charge-oss.git
+git clone https://github.com/CTM-Labs/panya-charge-oss.git
 cd panya-charge-oss
 ```
 
@@ -246,7 +246,7 @@ package main
 import (
     "context"
     "log"
-    "github.com/chiabcc/panya-charge-oss/pkg/csmsfactory"
+    "github.com/CTM-Labs/panya-charge-oss/pkg/csmsfactory"
 )
 
 func main() {

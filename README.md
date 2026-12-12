@@ -23,7 +23,7 @@ Open-source OCPP 1.6-J protocol bridge for EV chargers. Connects any OCPP 1.6-J 
 Install from the Home Assistant Add-on Store:
 
 1. Go to **Settings → Add-ons → Add-on Store → ⋮ → Repositories**
-2. Add: `https://github.com/chiabcc/panya-charge-oss`
+2. Add: `https://github.com/CTM-Labs/panya-charge-oss`
 3. Click **Panya Charge OSS** → **Install**
 4. Configure charging parameters and energy entity IDs in the add-on UI
 5. Set your charger's OCPP URL to `ws://<HA-IP>:8887/{ws}`

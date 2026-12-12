@@ -10,15 +10,15 @@ import (
 	"sync/atomic"
 	"time"
 
-	iha "github.com/chiabcc/panya-charge-oss/internal/adapter/inbound/ha"
-	inmqtt "github.com/chiabcc/panya-charge-oss/internal/adapter/inbound/mqtt"
-	outmqtt "github.com/chiabcc/panya-charge-oss/internal/adapter/outbound/mqtt"
-	"github.com/chiabcc/panya-charge-oss/internal/adapter/outbound/ocpp"
-	"github.com/chiabcc/panya-charge-oss/internal/config"
-	"github.com/chiabcc/panya-charge-oss/internal/domain/ports"
-	"github.com/chiabcc/panya-charge-oss/internal/domain/proxy"
-	"github.com/chiabcc/panya-charge-oss/internal/domain/smartcharging"
-	pkgcsms "github.com/chiabcc/panya-charge-oss/pkg/csms"
+	iha "github.com/CTM-Labs/panya-charge-oss/internal/adapter/inbound/ha"
+	inmqtt "github.com/CTM-Labs/panya-charge-oss/internal/adapter/inbound/mqtt"
+	outmqtt "github.com/CTM-Labs/panya-charge-oss/internal/adapter/outbound/mqtt"
+	"github.com/CTM-Labs/panya-charge-oss/internal/adapter/outbound/ocpp"
+	"github.com/CTM-Labs/panya-charge-oss/internal/config"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/ports"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/proxy"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/smartcharging"
+	pkgcsms "github.com/CTM-Labs/panya-charge-oss/pkg/csms"
 )
 
 const (
