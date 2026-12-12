@@ -625,25 +625,158 @@ func TestRebuildSaveReturnsConfirmRequired(t *testing.T) {
 	mockApplier := &mockApplier{hasActive: true}
 	srv := NewServer(cfgPath, ":0", "tok", true, mockApplier)
 
-	srv.confirm = &confirmEntry{nonce: "test-nonce-123456789012", fields: []string{"mqtt.broker"}, expires: time.Now().Add(5 * time.Minute)}
-
-	body := "server.ocpp_port=9999&confirm_token=test-nonce-123456789012"
+	// Step 1: submit a rebuild-class change with an active session.
+	// Expect a confirm token and NO rebuild yet.
+	body := "mqtt.broker=tcp://broker-two:1883"
 	req := httptest.NewRequest(http.MethodPost, "/api/config", bytes.NewBufferString(body))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
 	srv.handlePostConfig(rec, req)
 
 	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200; body: %s", rec.Code, rec.Body.String())
+		t.Fatalf("step1 status = %d, want 200; body: %s", rec.Code, rec.Body.String())
 	}
-
 	var result applyResult
 	if err := json.NewDecoder(rec.Body).Decode(&result); err != nil {
-		t.Fatalf("decode: %v", err)
+		t.Fatalf("decode step1: %v", err)
+	}
+	if result.Action != "rebuild" || !result.ActiveSession || result.ConfirmToken == "" {
+		t.Fatalf("step1 result = %+v, want pending rebuild with confirm token", result)
+	}
+	if mockApplier.rebuildCalled {
+		t.Fatal("step1 rebuilt despite active session")
+	}
+	confirmToken := result.ConfirmToken
+
+	// Step 2: submit the confirm token alone (as the HTMX confirm button does).
+	// Expect the stored candidate applied: rebuild called with the new broker,
+	// config written to disk.
+	req2 := httptest.NewRequest(http.MethodPost, "/api/config", bytes.NewBufferString("confirm_token="+confirmToken))
+	req2.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec2 := httptest.NewRecorder()
+	srv.handlePostConfig(rec2, req2)
+
+	if rec2.Code != http.StatusOK {
+		t.Fatalf("step2 status = %d, want 200; body: %s", rec2.Code, rec2.Body.String())
+	}
+	if err := json.NewDecoder(rec2.Body).Decode(&result); err != nil {
+		t.Fatalf("decode step2: %v", err)
+	}
+	if result.Action != "rebuild" {
+		t.Errorf("step2 action = %q, want rebuild", result.Action)
+	}
+	if !mockApplier.rebuildCalled {
+		t.Error("step2 did not rebuild")
+	}
+	if mockApplier.rebuiltBroker != "tcp://broker-two:1883" {
+		t.Errorf("rebuilt broker = %q, want stored candidate broker", mockApplier.rebuiltBroker)
+	}
+	cfg, err := config.Load(cfgPath)
+	if err != nil {
+		t.Fatalf("load saved config: %v", err)
+	}
+	if cfg.MQTT.Broker != "tcp://broker-two:1883" {
+		t.Errorf("saved broker = %q, want tcp://broker-two:1883", cfg.MQTT.Broker)
+	}
+	if srv.confirm != nil {
+		t.Error("confirm entry not cleared after apply (must be single-use)")
+	}
+}
+
+func TestConfirmTokenInvalidRejected(t *testing.T) {
+	t.Parallel()
+
+	cfgPath := setupTestConfig(t)
+
+	mockApplier := &mockApplier{hasActive: true}
+	srv := NewServer(cfgPath, ":0", "tok", true, mockApplier)
+
+	body := "mqtt.broker=tcp://broker-two:1883"
+	req := httptest.NewRequest(http.MethodPost, "/api/config", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	srv.handlePostConfig(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("step1 status = %d; body: %s", rec.Code, rec.Body.String())
 	}
 
-	if result.Action != "rebuild" {
-		t.Errorf("action = %q, want rebuild (with confirm)", result.Action)
+	req2 := httptest.NewRequest(http.MethodPost, "/api/config", bytes.NewBufferString("confirm_token=wrong-token-value"))
+	req2.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec2 := httptest.NewRecorder()
+	srv.handlePostConfig(rec2, req2)
+
+	if rec2.Code != http.StatusBadRequest {
+		t.Fatalf("wrong token status = %d, want 400; body: %s", rec2.Code, rec2.Body.String())
+	}
+	if mockApplier.rebuildCalled {
+		t.Error("wrong token triggered rebuild")
+	}
+	cfg, err := config.Load(cfgPath)
+	if err != nil {
+		t.Fatalf("load config: %v", err)
+	}
+	if cfg.MQTT.Broker != "tcp://localhost:1883" {
+		t.Errorf("broker written despite wrong token: %q", cfg.MQTT.Broker)
+	}
+}
+
+func TestConfirmTokenExpiredRejected(t *testing.T) {
+	t.Parallel()
+
+	cfgPath := setupTestConfig(t)
+
+	mockApplier := &mockApplier{hasActive: true}
+	srv := NewServer(cfgPath, ":0", "tok", true, mockApplier)
+
+	body := "mqtt.broker=tcp://broker-two:1883"
+	req := httptest.NewRequest(http.MethodPost, "/api/config", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	srv.handlePostConfig(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("step1 status = %d; body: %s", rec.Code, rec.Body.String())
+	}
+	var result applyResult
+	if err := json.NewDecoder(rec.Body).Decode(&result); err != nil {
+		t.Fatalf("decode step1: %v", err)
+	}
+
+	// Expire the pending confirm.
+	srv.confirm.expires = time.Now().Add(-time.Minute)
+
+	req2 := httptest.NewRequest(http.MethodPost, "/api/config", bytes.NewBufferString("confirm_token="+result.ConfirmToken))
+	req2.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec2 := httptest.NewRecorder()
+	srv.handlePostConfig(rec2, req2)
+
+	if rec2.Code != http.StatusBadRequest {
+		t.Fatalf("expired token status = %d, want 400; body: %s", rec2.Code, rec2.Body.String())
+	}
+	if mockApplier.rebuildCalled {
+		t.Error("expired token triggered rebuild")
+	}
+}
+
+func TestWebUITokenClassIsProcessRestart(t *testing.T) {
+	t.Parallel()
+
+	cfgPath := setupTestConfig(t)
+	srv := NewServer(cfgPath, ":0", "tok", true, nil)
+
+	req := httptest.NewRequest(http.MethodGet, "/api/config", nil)
+	req.AddCookie(&http.Cookie{Name: sessionCookieName, Value: "tok"})
+	rec := httptest.NewRecorder()
+	srv.mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d; body: %s", rec.Code, rec.Body.String())
+	}
+	var dto configDTO
+	if err := json.NewDecoder(rec.Body).Decode(&dto); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if got := dto.ApplyClasses["webui.token"]; got != "process_restart" {
+		t.Errorf("DTO apply_classes[webui.token] = %q, want process_restart (token is bound at server construction)", got)
 	}
 }
 
@@ -651,6 +784,7 @@ type mockApplier struct {
 	updateChargingCalled bool
 	setLogLevelCalled    bool
 	rebuildCalled        bool
+	rebuiltBroker        string
 	hasActive            bool
 }
 
@@ -666,6 +800,9 @@ func (m *mockApplier) SetLogLevel(level string) error {
 
 func (m *mockApplier) Rebuild(cfg *config.Config) error {
 	m.rebuildCalled = true
+	if cfg != nil {
+		m.rebuiltBroker = cfg.MQTT.Broker
+	}
 	return nil
 }
 
@@ -800,27 +937,5 @@ func TestNewServerAuthRequiredWithToken(t *testing.T) {
 	// authMiddleware redirects (302) when no cookie
 	if rec.Code != http.StatusFound {
 		t.Errorf("status = %d, want 302 redirect to login", rec.Code)
-	}
-}
-func TestWebUITokenClassIsProcessRestart(t *testing.T) {
-	t.Parallel()
-
-	cfgPath := setupTestConfig(t)
-	srv := NewServer(cfgPath, ":0", "tok", true, nil)
-
-	req := httptest.NewRequest(http.MethodGet, "/api/config", nil)
-	req.AddCookie(&http.Cookie{Name: sessionCookieName, Value: "tok"})
-	rec := httptest.NewRecorder()
-	srv.mux.ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d; body: %s", rec.Code, rec.Body.String())
-	}
-	var dto configDTO
-	if err := json.NewDecoder(rec.Body).Decode(&dto); err != nil {
-		t.Fatalf("decode: %v", err)
-	}
-	if got := dto.ApplyClasses["webui.token"]; got != "process_restart" {
-		t.Errorf("DTO apply_classes[webui.token] = %q, want process_restart (token is bound at server construction)", got)
 	}
 }
