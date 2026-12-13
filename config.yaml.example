@@ -27,3 +27,4 @@ charging:
   max_amps: 32                # Type 2 single-phase maximum
   contactor_cooldown_sec: 180 # minimum time between start/stop commands (protects contactor)
   default_amps: 6             # fallback current when no surplus data
+  solar_threshold_w: 0        # solar gate: charge only when solar production (W) exceeds this; 0 disables the gate

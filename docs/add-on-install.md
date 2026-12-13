@@ -93,6 +93,7 @@ Set to `debug` when troubleshooting connection issues.
 | `max_amps` | `32` | Maximum charging current. Per Type 2 / 22 kW single-phase limit |
 | `default_amps` | `6` | Current applied when the charger first connects or when smart charging falls back |
 | `contactor_cooldown_sec` | `180` | Minimum seconds between start/stop commands to protect the charger contactor |
+| `solar_threshold_w` | `0` | Solar gate threshold in watts. Charging stops while solar production stays below this value. `0` disables the gate |
 
 ### Energy Entity IDs (Smart Charging)
 
@@ -109,6 +110,11 @@ MQTT bridge automations needed.
 When solar + consumption are both set, the controller calculates surplus as
 `solar − consumption`. If only grid is set, it uses grid sign directly.
 Leave all empty to disable smart charging.
+
+To charge only from solar surplus, set `solar_threshold_w` above `0`. The
+threshold is shared by all chargers and can also be changed at runtime with
+the Solar Threshold entity. See the [Home Assistant Guide](home-assistant.md)
+for the full behaviour.
 
 See [Enphase Integration Guide](enphase-integration.md) for sensor setup details.
 

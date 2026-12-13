@@ -44,6 +44,8 @@ In the add-on Configuration tab, set the energy entity IDs for your solar/grid/c
 
 Smart charging activates when grid power goes negative (surplus). If no entity IDs are configured, smart charging is disabled gracefully. See **[Enphase Integration Guide](docs/enphase-integration.md)** for details.
 
+The solar gate adds an on/off rule on top: charging stops while solar production stays below `solar_threshold_w` (default `0`, gate disabled). Set it in the add-on Configuration tab or on the **Solar Threshold** entity in HA. The threshold is one shared value for all chargers. See **[Home Assistant Guide](docs/home-assistant.md)**.
+
 ## For Developers
 
 To embed the CSMS in your own Go application, see

@@ -109,6 +109,8 @@ following entities grouped under it.
 |--------|------|-------|-------------|
 | Charging Current | number | `min_amps` – `max_amps` | Slider to set the active current limit |
 | Charging | switch | — | Start / stop the charging session |
+| Charging Mode | select | `auto` / `manual` | `manual` exempts the charger from smart charging |
+| Solar Threshold | number | 0 – 10000 W | Solar gate threshold. One shared value for all chargers (see Smart Charging Setup) |
 
 All entities use the `charge/<id>/online` topic as availability — HA marks
 the device as unavailable when the charger disconnects from the CSMS.
@@ -181,6 +183,23 @@ See the [Enphase Envoy Integration Guide](enphase-integration.md) for a detailed
 - **Drawing from grid** → decreases current (down to `min_amps`)
 - **No fresh data for 60s** → falls back to `min_amps` (6A) as a safe state
 - **Start/stop commands** → 180-second contactor cooldown enforced to prevent hardware damage
+
+### Solar Gate
+
+The solar gate stops charging when solar production drops below a threshold,
+and resumes when production recovers. Set the threshold in watts with the
+`solar_threshold_w` add-on option, or at runtime with the **Solar Threshold**
+number entity on any charger. A value of `0` disables the gate: charging is
+then allowed regardless of solar production.
+
+The threshold is one value shared by all chargers. Editing it on one charger
+updates every charger's entity, and each charger publishes the current value
+when it reconnects, so the entity survives restarts.
+
+The gate debounces to protect the contactor: charging stops after solar stays
+below the threshold for 3 controller ticks (about 30 seconds) and resumes
+after it stays above for 2 ticks (about 20 seconds). The controller polls
+every 10 seconds.
 
 ---
 

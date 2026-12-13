@@ -2,10 +2,54 @@ package mqtt
 
 import (
 	"encoding/json"
+	"io"
+	"log/slog"
 	"testing"
+	"time"
+
+	mqtt "github.com/eclipse/paho.mqtt.golang"
 
 	"github.com/CTM-Labs/panya-charge-oss/internal/domain/charger"
 )
+
+type fakeToken struct{}
+
+func (fakeToken) Wait() bool                     { return true }
+func (fakeToken) WaitTimeout(time.Duration) bool { return true }
+func (fakeToken) Error() error                   { return nil }
+func (fakeToken) Done() <-chan struct{}          { return nil }
+
+// fakeClient captures MQTT publishes made by Publisher.
+type fakeClient struct {
+	published []fakePublish
+}
+
+type fakePublish struct {
+	topic    string
+	retained bool
+	payload  string
+}
+
+func (c *fakeClient) IsConnected() bool                    { return true }
+func (c *fakeClient) IsConnectionOpen() bool               { return true }
+func (c *fakeClient) Connect() mqtt.Token                  { return fakeToken{} }
+func (c *fakeClient) Disconnect(uint)                      {}
+func (c *fakeClient) AddRoute(string, mqtt.MessageHandler) {}
+func (c *fakeClient) Subscribe(string, byte, mqtt.MessageHandler) mqtt.Token {
+	return fakeToken{}
+}
+func (c *fakeClient) SubscribeMultiple(map[string]byte, mqtt.MessageHandler) mqtt.Token {
+	return fakeToken{}
+}
+func (c *fakeClient) Unsubscribe(...string) mqtt.Token { return fakeToken{} }
+func (c *fakeClient) OptionsReader() mqtt.ClientOptionsReader {
+	panic("not needed in tests")
+}
+func (c *fakeClient) Publish(topic string, _ byte, retained bool, payload interface{}) mqtt.Token {
+	p, _ := payload.(string)
+	c.published = append(c.published, fakePublish{topic: topic, retained: retained, payload: p})
+	return fakeToken{}
+}
 
 func buildTestPayloads(t *testing.T, c charger.Charger) []discoveryPayload {
 	t.Helper()
@@ -284,6 +328,34 @@ func TestDiscoveryGridPowerTopic(t *testing.T) {
 	if gridCfg.StateTopic != "custom/grid/topic" {
 		t.Errorf("expected grid state_topic 'custom/grid/topic', got '%s'", gridCfg.StateTopic)
 	}
+}
+
+func TestPublishDiscovery_PublishesCurrentSolarThreshold(t *testing.T) {
+	client := &fakeClient{}
+	p := &Publisher{
+		client:    client,
+		baseTopic: "panya",
+		topics:    map[string]string{"grid_power": "grid/power"},
+		logger:    slog.New(slog.NewTextHandler(io.Discard, nil)),
+	}
+	p.SetSolarThresholdGetter(func() int { return 500 })
+
+	c := charger.Charger{ID: "EVSE-01", Vendor: "ABB", Model: "Terra AC"}
+	p.PublishDiscovery(c, 6, 32)
+
+	wantTopic := "panya/charge/EVSE-01/solar_threshold"
+	for _, pub := range client.published {
+		if pub.topic == wantTopic {
+			if pub.payload != "500" {
+				t.Errorf("solar_threshold payload = %q, want %q (configured value, not 0)", pub.payload, "500")
+			}
+			if !pub.retained {
+				t.Errorf("solar_threshold publish is not retained")
+			}
+			return
+		}
+	}
+	t.Errorf("no publish to %s, got %+v", wantTopic, client.published)
 }
 
 func TestSanitizeID(t *testing.T) {

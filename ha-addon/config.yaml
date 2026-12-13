@@ -30,6 +30,7 @@ options:
   default_amps: 6
   contactor_cooldown_sec: 180
   disconnect_threshold_sec: 60
+  solar_threshold_w: 0
   grid_entity_id: ""
   solar_entity_id: ""
   consumption_entity_id: ""
@@ -46,6 +47,7 @@ schema:
   default_amps: int(6,32)
   contactor_cooldown_sec: int(30,600)
   disconnect_threshold_sec: int(10,300)
+  solar_threshold_w: int(0,10000)
   grid_entity_id: "str?"
   solar_entity_id: "str?"
   consumption_entity_id: "str?"
