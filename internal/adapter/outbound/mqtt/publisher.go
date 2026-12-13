@@ -19,7 +19,9 @@ type Publisher struct {
 	broker      string
 	onReconnect func()
 	connected   atomic.Bool
-	logger      *slog.Logger
+	// solarThreshold returns the controller-wide solar gate threshold (W).
+	solarThreshold func() int
+	logger         *slog.Logger
 }
 
 func NewPublisher(broker, clientID, username, password, baseTopic string, topics map[string]string, logger *slog.Logger) (*Publisher, error) {
@@ -120,6 +122,12 @@ func (p *Publisher) PublishSmartChargingEnabled(enabled bool) {
 
 func (p *Publisher) PublishSolarThreshold(chargerID string, watts int) {
 	p.publish(fmt.Sprintf("charge/%s/solar_threshold", chargerID), strconv.Itoa(watts), true)
+}
+
+// SetSolarThresholdGetter wires the current solar gate threshold into
+// discovery publishes, so a charger boot shows the configured value.
+func (p *Publisher) SetSolarThresholdGetter(get func() int) {
+	p.solarThreshold = get
 }
 
 func (p *Publisher) Subscribe(topic string, handler mqtt.MessageHandler) error {

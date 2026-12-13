@@ -131,3 +131,43 @@ func contains(s, substr string) bool {
 	}
 	return false
 }
+
+type fakeToggle struct{ threshold int }
+
+func (f *fakeToggle) SetEnabled(bool)            {}
+func (f *fakeToggle) IsEnabled() bool            { return false }
+func (f *fakeToggle) SetManualOverride(string)   {}
+func (f *fakeToggle) ClearManualOverride(string) {}
+func (f *fakeToggle) ClearAllManualOverrides()   {}
+func (f *fakeToggle) SetSolarThreshold(w int)    { f.threshold = w }
+func (f *fakeToggle) GetSolarThreshold() int     { return f.threshold }
+
+func TestOnSetSolarThreshold_PublishesToAllChargers(t *testing.T) {
+	commander := mocks.NewMockChargerCommander()
+	cr := mocks.NewMockChargerRepository()
+	cr.Chargers["CHG-001"] = charger.Charger{ID: "CHG-001", Online: true}
+	cr.Chargers["CHG-002"] = charger.Charger{ID: "CHG-002", Online: true}
+	sr := mocks.NewMockSessionRepository()
+	pub := mocks.NewMockEventPublisher()
+
+	b := newTestCmdBridge(t, commander, cr, sr, pub)
+	toggle := &fakeToggle{}
+	b.controller = toggle
+
+	b.OnSetSolarThreshold("CHG-001", 800)
+
+	if toggle.threshold != 800 {
+		t.Errorf("SetSolarThreshold = %d, want 800", toggle.threshold)
+	}
+	// The threshold is one controller-wide value, so every charger's HA
+	// entity must show the same value after it is set on any one of them.
+	seen := map[string]int{}
+	for _, p := range pub.SolarThresholdPublished {
+		seen[p.ChargerID] = p.Watts
+	}
+	for id := range cr.Chargers {
+		if seen[id] != 800 {
+			t.Errorf("charger %s threshold publish = %d, want 800", id, seen[id])
+		}
+	}
+}
