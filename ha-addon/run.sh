@@ -20,6 +20,7 @@ export PANYA_CHARGING_MIN_AMPS="$(opt '.min_amps')"
 export PANYA_CHARGING_MAX_AMPS="$(opt '.max_amps')"
 export PANYA_CHARGING_DEFAULT_AMPS="$(opt '.default_amps')"
 export PANYA_CHARGING_CONTACTOR_COOLDOWN_SEC="$(opt '.contactor_cooldown_sec')"
+export PANYA_CHARGING_SOLAR_THRESHOLD_W="$(opt '.solar_threshold_w')"
 export PANYA_MQTT_DISCONNECT_THRESHOLD_SEC="$(opt '.disconnect_threshold_sec')"
 
 MQTT_BROKER_OPT="$(opt '.mqtt_broker')"

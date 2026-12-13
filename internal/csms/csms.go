@@ -138,6 +138,7 @@ func New(cfg config.Config) (*CSMS, error) {
 	controller.SetSolarThreshold(cfg.Charging.SolarThresholdW)
 	controller.SetEmitter(emitter)
 	handler.SetOverrideClearer(controller)
+	publisher.SetSolarThresholdGetter(controller.GetSolarThreshold)
 
 	// Disable smart charging when no energy entities are configured.
 	// NoOpEnergySource reports always-stale, which would cause the controller
@@ -507,8 +508,22 @@ func (b *cmdBridge) OnSetSolarThreshold(chargerID string, watts int) {
 		return
 	}
 	b.controller.SetSolarThreshold(watts)
-	if b.publisher != nil {
-		b.publisher.PublishSolarThreshold(chargerID, watts)
+	if b.publisher == nil {
+		return
+	}
+	// The threshold is one controller-wide value; publish it to every
+	// charger so each HA entity shows the same value.
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	ids := []string{chargerID}
+	if chargers, err := b.chargerRepo.ListChargers(ctx); err == nil {
+		ids = ids[:0]
+		for _, ch := range chargers {
+			ids = append(ids, ch.ID)
+		}
+	}
+	for _, id := range ids {
+		b.publisher.PublishSolarThreshold(id, watts)
 	}
 }
 

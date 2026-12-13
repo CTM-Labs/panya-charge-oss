@@ -260,7 +260,11 @@ func (p *Publisher) PublishDiscovery(c charger.Charger, minAmps, maxAmps int) {
 	}
 
 	p.PublishChargerMode(c.ID, "auto")
-	p.PublishSolarThreshold(c.ID, 0)
+	threshold := 0
+	if p.solarThreshold != nil {
+		threshold = p.solarThreshold()
+	}
+	p.PublishSolarThreshold(c.ID, threshold)
 
 	p.logger.Info("published HA discovery",
 		"charger", c.ID,
