@@ -4,6 +4,8 @@
 
 **OCPP 1.6-J** (JSON over WebSocket). This is the only version supported.
 
+OCPP 2.0.1 support was evaluated and deferred — see [OCPP 2.0.1 Support Evaluation](./ocpp-2.0.1-evaluation.md).
+
 ## Supported Inbound Messages (Charger → CSMS)
 
 The CSMS processes the following inbound OCPP messages:
