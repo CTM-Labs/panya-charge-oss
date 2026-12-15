@@ -186,3 +186,21 @@ func TestIndependentChargers(t *testing.T) {
 		t.Errorf("month SolarKWh = %v, want 1.5", m.SolarKWh)
 	}
 }
+
+func TestFirstSighting_SeedsRegisterWithoutAttributing(t *testing.T) {
+	gridNow, gridFresh := gridBusy()
+	tr := NewTracker(Tariff{GridPricePerKWh: 4.2, ExportPricePerKWh: 2.2, Currency: "THB"}, gridNow, gridFresh)
+
+	// A used charger reports its lifetime-cumulative register on first contact.
+	tr.OnMeter("C1", 4321000)
+	sess := tr.Session("C1")
+	if sess.GridKWh != 0 || sess.SolarKWh != 0 {
+		t.Errorf("first sighting attributed energy: GridKWh=%v SolarKWh=%v, want 0 (lifetime register must be seeded, not counted)", sess.GridKWh, sess.SolarKWh)
+	}
+
+	tr.OnMeter("C1", 4322000)
+	sess = tr.Session("C1")
+	if sess.GridKWh != 1.0 {
+		t.Errorf("GridKWh = %v, want 1.0 (only the delta after seeding counts)", sess.GridKWh)
+	}
+}

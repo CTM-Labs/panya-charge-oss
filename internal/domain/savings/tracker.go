@@ -70,8 +70,15 @@ func (t *Tracker) OnMeter(chargerID string, registerWh float64) {
 
 	t.rolloverIfNeeded()
 
-	delta := registerWh - t.lastRegisterWh[chargerID]
-	if registerWh < t.lastRegisterWh[chargerID] {
+	last, seen := t.lastRegisterWh[chargerID]
+	if !seen {
+		// First sighting: the register may hold the charger's lifetime energy,
+		// so seed it without attributing anything.
+		t.lastRegisterWh[chargerID] = registerWh
+		return
+	}
+	delta := registerWh - last
+	if registerWh < last {
 		// Register went backwards: new session or register reset — the
 		// whole register counts as new energy.
 		delta = registerWh
