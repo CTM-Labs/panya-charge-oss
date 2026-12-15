@@ -27,6 +27,8 @@ charging:
   max_amps: 32                # Type 2 single-phase maximum
   contactor_cooldown_sec: 180 # minimum time between start/stop commands (protects contactor)
   default_amps: 6             # fallback current when no surplus data
+  phases: 1                   # phases the car charges on: 1 or 3 (OCPP amp limit is per phase)
+  voltage: 230                # phase-to-neutral voltage in volts (120 in North America)
   solar_threshold_w: 0        # solar gate: charge only when solar production (W) exceeds this; 0 disables the gate
   low_surplus_action: min_amps # when the surplus stays below min_amps: clamp to min_amps, or stop the transaction
 

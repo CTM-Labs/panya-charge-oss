@@ -44,16 +44,16 @@ From `internal/domain/smartcharging/types.go`:
 
 - `surplus > 0` → solar exceeds house load → ramp charging up
 - `surplus < 0` → drawing from grid → ramp charging down
-- `surplus < min_amps × 230V` → clamp to `min_amps` (default). With
+- `surplus < min_amps × phases × voltage` → clamp to `min_amps` (default). With
   `low_surplus_action: stop`, stop the transaction
 
 With `low_surplus_action: stop`, use a consumption sensor that excludes the
 charger's own load. The table above matches this: consumption is house load
 that excludes the EV. If the sensor includes the charger, the surplus drops
 as the car charges. The charge then cycles between stopped and charging
-whenever the true surplus is between `min_amps` and twice `min_amps` in
-watts. At 230 V and 6 A that is 1380 W to 2760 W. The cooldown limits the
-cycle to once per `contactor_cooldown_sec`.
+whenever the true surplus is between one and two times `min_amps × phases ×
+voltage` in watts. The cooldown limits the cycle to once per
+`contactor_cooldown_sec`.
 
 ---
 
@@ -64,15 +64,21 @@ From `internal/domain/smartcharging/calculator.go`:
 ```
 surplus = solar − consumption          (or −grid if solar/consumption missing)
 availableW = max(surplus, 0)
-idealAmps = floor(availableW / 230)    # 230V single-phase EU/Thailand
+idealAmps = floor(availableW / (phases × voltage))
 clamp to [min_amps=6, max_amps=32]
 if |idealAmps − prev| < 2A  → hold previous (hysteresis — prevents chatter)
 if idealAmps < 6A           → ShouldStop=true
 ```
 
-- **230 V assumed** (single-phase). 22 kW @ 32 A = 7.4 kW/phase — matches ABB Terra AC W22.
+- **phases and voltage are configurable.** An OCPP amp limit applies to each phase, so the divisor is `phases × voltage`. Default `phases: 1`, `voltage: 230`. Set `phases: 3` when the car charges on three phases; a single-phase car on a three-phase charger uses `phases: 1`. `voltage` is the phase-to-neutral voltage (230 V in Europe, 120 V in North America), not the line-to-line voltage (400 V).
 - **2 A hysteresis** prevents contactor wear from small solar fluctuations.
 - **Stale data > 60 s** (`disconnect_threshold_sec`) → falls back to `default_amps` (6 A).
+
+> **The consumption sensor must exclude the EV.** `surplus = solar − consumption` treats
+> the whole reading as house load. If your consumption entity includes the car's charging
+> power, the surplus reads low and the limit drops. In that case leave
+> `consumption_entity_id` empty and set only `grid_entity_id`: the grid reading already
+> nets the car out.
 
 ---
 

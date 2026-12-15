@@ -70,6 +70,8 @@ Panya estimates the money your solar charging saves, published as HA sensors: **
 
 When the solar surplus stays below `min_amps`, the controller clamps the charge to `min_amps`. Set `low_surplus_action` to `stop` to stop the transaction instead. The controller restarts it when the surplus returns. With `stop`, use a consumption sensor that excludes the charger's own load. See **[Home Assistant Guide](docs/home-assistant.md)**.
 
+The current limit is `floor(surplus W / (phases × voltage))`. Set `phases` to the number of phases the car charges on (`1` or `3`, default `1`) and `voltage` to your phase-to-neutral voltage (default `230`). See **[Home Assistant Guide](docs/home-assistant.md)**.
+
 ## For Developers
 
 To embed the CSMS in your own Go application, see

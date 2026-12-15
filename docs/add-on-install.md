@@ -99,6 +99,8 @@ Set to `debug` when troubleshooting connection issues.
 | `default_amps` | `6` | Current applied when the charger first connects or when smart charging falls back |
 | `contactor_cooldown_sec` | `180` | Minimum seconds between start/stop commands to protect the charger contactor |
 | `solar_threshold_w` | `0` | Solar gate threshold in watts. Charging stops while solar production stays below this value. `0` disables the gate |
+| `phases` | `1` | Number of phases the car charges on: `1` or `3`. The surplus is divided by `phases × voltage` to get the amp limit |
+| `voltage` | `230` | Phase-to-neutral grid voltage in volts: 230 V in Europe, 120 V in North America. Do not use the line-to-line voltage (400 V) |
 | `low_surplus_action` | `min_amps` | What happens when the surplus stays below `min_amps` for about 30 seconds. `min_amps` keeps the charge running at the minimum current. `stop` stops the transaction and restarts it when the surplus recovers |
 | `schedule_enabled` | `false` | Enable scheduled charging windows |
 | `schedule_mode` | `offpeak` | `offpeak` stops charging outside the window. `solar_offpeak` charges at window amps inside the window and follows solar surplus outside |
@@ -134,7 +136,7 @@ MQTT bridge automations needed.
 |-------|-------------|
 | `grid_entity_id` | Grid power entity (e.g. `sensor.grid_power`). Positive = importing, negative = exporting (surplus) |
 | `solar_entity_id` | Solar production entity (e.g. `sensor.enphase_envoy_current_power_production`) |
-| `consumption_entity_id` | Whole-home consumption entity (e.g. `sensor.enphase_envoy_home_power_consumption`) |
+| `consumption_entity_id` | Whole-home consumption entity (e.g. `sensor.enphase_envoy_home_power_consumption`). Must exclude the EV's charging power. If your only consumption sensor includes the EV, leave this empty and set `grid_entity_id` instead: the grid reading already nets the car out |
 | `forecast_entity_id` | Optional solar power forecast entity (e.g. `sensor.solcast_pv_forecast_power_now` or `sensor.power_production_now`). Used only when live solar is unavailable or stale, and only when consumption is available |
 
 When solar + consumption are both set, the controller calculates surplus as
@@ -380,6 +382,8 @@ If you were running panya-charge-oss as a standalone binary, migrate your
 | `charging.max_amps` | `max_amps` |
 | `charging.default_amps` | `default_amps` |
 | `charging.contactor_cooldown_sec` | `contactor_cooldown_sec` |
+| `charging.phases` | `phases` |
+| `charging.voltage` | `voltage` |
 | `mqtt.disconnect_threshold_sec` | `disconnect_threshold_sec` |
 | _(energy input — use entity IDs now)_ | `grid_entity_id`, `solar_entity_id`, `consumption_entity_id` |
 
