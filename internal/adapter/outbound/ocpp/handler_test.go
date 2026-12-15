@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"testing"
 
 	"github.com/xBlaz3kx/ocpp-go/ocpp1.6/core"
@@ -220,5 +221,58 @@ func TestOnStopTransaction_FinalizesRecoveredSession(t *testing.T) {
 	}
 	if s.MeterStopWh == nil || *s.MeterStopWh != 15000 {
 		t.Errorf("MeterStopWh = %v, want 15000", s.MeterStopWh)
+	}
+}
+
+// A MeterValues reading can carry a power total or one value per phase.
+// Either way the charger's power is the whole reading, never one phase of it.
+func TestOnMeterValues_ChargingPower(t *testing.T) {
+	power := func(watts float64, phase types.Phase) types.SampledValue {
+		return types.SampledValue{
+			Value:     fmt.Sprintf("%.0f", watts),
+			Measurand: types.MeasurandPowerActiveImport,
+			Unit:      "W",
+			Phase:     phase,
+		}
+	}
+	tests := []struct {
+		name        string
+		readings    [][]types.SampledValue
+		wantPowerKW float64
+	}{
+		{
+			name:        "per-phase only is summed",
+			readings:    [][]types.SampledValue{{power(3680, "L1"), power(3680, "L2"), power(3680, "L3")}},
+			wantPowerKW: 11.04,
+		},
+		{
+			name:        "a total is not added to its phases",
+			readings:    [][]types.SampledValue{{power(10000, ""), power(3000, "L1"), power(3000, "L2"), power(3000, "L3")}},
+			wantPowerKW: 10,
+		},
+		{
+			name:        "the latest reading wins",
+			readings:    [][]types.SampledValue{{power(10000, "")}, {power(7000, "")}},
+			wantPowerKW: 7,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			pub := mocks.NewMockEventPublisher()
+			h := newTestHandler(t, mocks.NewMockChargerRepository(), mocks.NewMockSessionRepository(), mocks.NewMockMeterRepository(), pub)
+
+			var readings []types.MeterValue
+			for _, sv := range tt.readings {
+				readings = append(readings, types.MeterValue{SampledValue: sv})
+			}
+			if _, err := h.OnMeterValues("CHG-001", &core.MeterValuesRequest{ConnectorId: 1, MeterValue: readings}); err != nil {
+				t.Fatalf("OnMeterValues error: %v", err)
+			}
+
+			got, ok := pub.LastPower("CHG-001")
+			if !ok || math.Abs(got-tt.wantPowerKW) > 1e-9 {
+				t.Errorf("published power = %v kW (published: %v), want %v kW", got, ok, tt.wantPowerKW)
+			}
+		})
 	}
 }

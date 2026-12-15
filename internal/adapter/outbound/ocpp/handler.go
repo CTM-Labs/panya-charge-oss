@@ -362,11 +362,21 @@ func (h *Handler) OnMeterValues(chargePointId string, req *core.MeterValuesReque
 		if mv.Timestamp != nil {
 			ts = mv.Timestamp.Time
 		}
+		// One reading is one power value. A phase-less total wins its entry;
+		// otherwise the phases sum (ABB Terra AC reports L1/L2/L3 separately).
+		var entryPowerW float64
+		var hasTotal, hasPhases bool
 		for _, sv := range mv.SampledValue {
 			mvals, pwr, enrg, amps := h.parseSampledValue(sv, chargePointId, req.ConnectorId, sessionID, ts)
 			meterValues = append(meterValues, mvals...)
 			if pwr > 0 {
-				powerKW = pwr
+				if sv.Phase == "" {
+					hasTotal = true
+					entryPowerW = pwr
+				} else if !hasTotal {
+					hasPhases = true
+					entryPowerW += pwr
+				}
 			}
 			if enrg > 0 {
 				energyWh = enrg
@@ -374,6 +384,9 @@ func (h *Handler) OnMeterValues(chargePointId string, req *core.MeterValuesReque
 			if amps > 0 {
 				currentA = amps
 			}
+		}
+		if hasTotal || hasPhases {
+			powerKW = entryPowerW
 		}
 	}
 
