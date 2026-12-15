@@ -1,5 +1,4 @@
 // Package savings estimates the money saved by solar-charged energy.
-// Pure Go — no I/O dependencies.
 //
 // Attribution rule: a meter delta counts as solar energy when the grid is
 // drawing zero or exporting (grid power <= 0) AND the grid reading is fresh;
@@ -35,7 +34,7 @@ type Tracker struct {
 	tariff Tariff
 
 	lastRegisterWh map[string]float64
-	session        map[string]Totals // keyed by chargerID
+	session        map[string]Totals
 	lastSession    map[string]Totals // finalized sessions, kept for reporting
 	month          Totals
 	monthKey       string
@@ -68,7 +67,7 @@ func (t *Tracker) OnMeter(chargerID string, registerWh float64) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	t.rolloverIfNeeded()
+	t.rolloverLocked()
 
 	last, seen := t.lastRegisterWh[chargerID]
 	if !seen {
@@ -110,7 +109,7 @@ func (t *Tracker) OnSessionEnd(chargerID string) Totals {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	t.rolloverIfNeeded()
+	t.rolloverLocked()
 
 	sess := t.session[chargerID]
 	delete(t.session, chargerID)
@@ -138,21 +137,18 @@ func (t *Tracker) Month() Totals {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	t.rolloverIfNeeded()
+	t.rolloverLocked()
 	return t.withSavings(t.month)
 }
 
-// withSavings applies the publish-side savings math: a solar kWh avoids
-// buying one at retail but forgoes the export price it could have earned.
 func (t *Tracker) withSavings(tot Totals) Totals {
 	tot.Savings = tot.SolarKWh * (t.tariff.GridPricePerKWh - t.tariff.ExportPricePerKWh)
 	tot.Currency = t.tariff.Currency
 	return tot
 }
 
-// rolloverIfNeeded resets month totals when the calendar month changed.
 // Caller must hold t.mu.
-func (t *Tracker) rolloverIfNeeded() {
+func (t *Tracker) rolloverLocked() {
 	key := currentMonthKey()
 	if key != t.monthKey {
 		t.monthKey = key
