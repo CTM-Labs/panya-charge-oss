@@ -362,8 +362,6 @@ func (h *Handler) OnMeterValues(chargePointId string, req *core.MeterValuesReque
 		if mv.Timestamp != nil {
 			ts = mv.Timestamp.Time
 		}
-		// One reading is one power value. A phase-less total wins its entry;
-		// otherwise the phases sum (ABB Terra AC reports L1/L2/L3 separately).
 		var entryPowerW float64
 		var hasTotal, hasPhases bool
 		for _, sv := range mv.SampledValue {

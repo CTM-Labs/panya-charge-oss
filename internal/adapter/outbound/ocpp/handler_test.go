@@ -224,8 +224,6 @@ func TestOnStopTransaction_FinalizesRecoveredSession(t *testing.T) {
 	}
 }
 
-// A MeterValues reading can carry a power total or one value per phase.
-// Either way the charger's power is the whole reading, never one phase of it.
 func TestOnMeterValues_ChargingPower(t *testing.T) {
 	power := func(watts float64, phase types.Phase) types.SampledValue {
 		return types.SampledValue{
