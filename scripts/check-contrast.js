@@ -19,7 +19,6 @@ const fs = require("fs");
 const path = require("path");
 
 const AA_NORMAL = 4.5;
-const AA_LARGE = 3.0;
 
 const DEFAULT_CSS = path.join(
   __dirname,
@@ -54,27 +53,27 @@ const FOREGROUND_TOKENS = [
   "--danger",
 ];
 
-// Targeted regressions flagged in review — keep them as explicit guards so a
-// future token tweak cannot silently reintroduce the original failures.
-// Each entry: { name, fg, bg } where bg may be a token or a composite spec.
+// Elements whose text sits on the element's own background. Each check reads
+// `color` and `background` from the named rule, so it follows the CSS.
+// `under` is the token painted behind the element: `.frag-error` renders on
+// the `--surface` login card and on the `--canvas` config page.
 const SPOT_CHECKS = [
   {
-    name: ".frag-confirm button text on --danger",
-    fg: "--canvas",
-    bg: "--danger",
-    min: AA_NORMAL,
+    name: ".frag-confirm button",
+    selector: '.frag-confirm button[type="button"]',
+    under: "--surface",
+  },
+  { name: ".b-env", selector: ".b-env", under: "--surface" },
+  { name: ".b-restart", selector: ".b-restart", under: "--surface" },
+  {
+    name: ".frag-error on the login card",
+    selector: ".frag-error",
+    under: "--surface",
   },
   {
-    name: ".b-env label (--ink-2 on white@6% over --surface)",
-    fg: "--ink-2",
-    bg: "composite:rgba(255,255,255,0.06) over --surface",
-    min: AA_NORMAL,
-  },
-  {
-    name: ".b-restart label (--ink-2 on white@5% over --surface)",
-    fg: "--ink-2",
-    bg: "composite:rgba(255,255,255,0.05) over --surface",
-    min: AA_NORMAL,
+    name: ".frag-error on the config page",
+    selector: ".frag-error",
+    under: "--canvas",
   },
 ];
 
@@ -184,19 +183,18 @@ function fmt(n) {
   return n.toFixed(2);
 }
 
-function resolveBackground(spec, vars) {
-  if (spec.startsWith("composite:")) {
-    // "composite:rgba(255,255,255,0.06) over --surface"
-    const inner = spec.slice("composite:".length);
-    const over = inner.split(/\s+over\s+/);
-    if (over.length !== 2) {
-      throw new Error(`bad composite spec: ${spec}`);
-    }
-    const top = parseColor(over[0].trim(), vars);
-    const base = parseColor(over[1].trim(), vars);
-    return compositeOver(top, base);
+// Declarations of one rule in the stylesheet, keyed by property.
+function ruleDecls(css, selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = css.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`));
+  if (!match) {
+    throw new Error(`rule not found in stylesheet: ${selector}`);
   }
-  return parseColor(spec, vars);
+  const decls = {};
+  for (const [, prop, value] of match[1].matchAll(/([a-z-]+)\s*:\s*([^;]+);?/g)) {
+    decls[prop] = value.trim();
+  }
+  return decls;
 }
 
 function main() {
@@ -208,7 +206,7 @@ function main() {
   const css = fs.readFileSync(cssPath, "utf8");
   const vars = parseCssVariables(css);
 
-  // Ensure all surface tokens resolve to opaque colors.
+  // Ensure every surface token is defined.
   for (const t of SURFACE_TOKENS) {
     if (!(t in vars)) {
       console.error(`missing surface token: ${t}`);
@@ -243,14 +241,21 @@ function main() {
 
   // Spot-checks for the composite backgrounds flagged in review.
   for (const check of SPOT_CHECKS) {
-    const fg = parseColor(check.fg, vars);
-    const bg = resolveBackground(check.bg, vars);
+    const decls = ruleDecls(css, check.selector);
+    if (!decls.color || !decls.background) {
+      throw new Error(`${check.selector}: expected a color and a background`);
+    }
+    const fg = parseColor(decls.color, vars);
+    const bg = compositeOver(
+      parseColor(decls.background, vars),
+      parseColor(vars[check.under], vars)
+    );
     const ratio = contrastRatio(fg, bg);
-    const pass = ratio >= check.min;
+    const pass = ratio >= AA_NORMAL;
     if (!pass) failures++;
     rows.push({
       token: check.name,
-      background: check.bg,
+      background: `${decls.background} over ${check.under}`,
       ratio,
       pass,
     });
