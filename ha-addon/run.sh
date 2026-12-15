@@ -22,6 +22,9 @@ export PANYA_CHARGING_DEFAULT_AMPS="$(opt '.default_amps')"
 export PANYA_CHARGING_CONTACTOR_COOLDOWN_SEC="$(opt '.contactor_cooldown_sec')"
 export PANYA_CHARGING_SOLAR_THRESHOLD_W="$(opt '.solar_threshold_w')"
 export PANYA_MQTT_DISCONNECT_THRESHOLD_SEC="$(opt '.disconnect_threshold_sec')"
+export PANYA_TARIFF_GRID_PRICE_PER_KWH="$(opt '.tariff_grid_price')"
+export PANYA_TARIFF_EXPORT_PRICE_PER_KWH="$(opt '.tariff_export_price')"
+export PANYA_TARIFF_CURRENCY="$(opt '.tariff_currency')"
 
 MQTT_BROKER_OPT="$(opt '.mqtt_broker')"
 

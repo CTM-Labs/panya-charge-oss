@@ -114,6 +114,13 @@ func templateFuncs() template.FuncMap {
 			kw := watts / 1000.0
 			return strconv.FormatFloat(kw, 'f', 1, 64) + " kW"
 		},
+		"formatMoney": func(v float64, currency string) string {
+			cur := currency
+			if cur == "" {
+				cur = "THB"
+			}
+			return strconv.FormatFloat(v, 'f', 2, 64) + " " + cur
+		},
 	}
 }
 
@@ -700,6 +707,8 @@ func cloneConfig(c *config.Config) *config.Config {
 		MQTT:     m,
 		Charging: c.Charging,
 		WebUI:    c.WebUI,
+		Energy:   c.Energy,
+		Tariff:   c.Tariff,
 	}
 }
 

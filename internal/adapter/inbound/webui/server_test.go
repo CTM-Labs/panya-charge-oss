@@ -266,6 +266,12 @@ type stubStatusProvider struct{}
 func (stubStatusProvider) Chargers() []csms.ChargerInfo { return nil }
 func (stubStatusProvider) MQTTStatus() (bool, string) { return true, "tcp://localhost:1883" }
 func (stubStatusProvider) ChargingState() csms.ChargingState { return csms.ChargingState{} }
+func (stubStatusProvider) Savings() csms.SavingsInfo {
+	return csms.SavingsInfo{
+		SessionSolarKWh: 2.5, SessionGridKWh: 1.5, SessionSavings: 5.0,
+		MonthSolarKWh: 30, MonthGridKWh: 20, MonthSavings: 60, Currency: "THB",
+	}
+}
 
 func TestHandleLogout(t *testing.T) {
 	t.Parallel()

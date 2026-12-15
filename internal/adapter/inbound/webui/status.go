@@ -15,6 +15,7 @@ type StatusProvider interface {
 	Chargers() []csms.ChargerInfo
 	MQTTStatus() (connected bool, broker string)
 	ChargingState() csms.ChargingState
+	Savings() csms.SavingsInfo
 }
 
 type entityIDs struct {
@@ -30,16 +31,18 @@ type statusPageData struct {
 	MQTTBroker    string
 	Chargers      []chargerStatus
 	Charging      csms.ChargingState
+	Savings       csms.SavingsInfo
 	OCPPPort      int
 	OCPPPath      string
 	EntityIDs     entityIDs
 }
 
 type statusResponse struct {
-	MQTT     mqttStatus      `json:"mqtt"`
-	Chargers []chargerStatus `json:"chargers"`
+	MQTT     mqttStatus         `json:"mqtt"`
+	Chargers []chargerStatus    `json:"chargers"`
 	Charging csms.ChargingState `json:"charging"`
-	OCPP     ocppInfo        `json:"ocpp"`
+	Savings  csms.SavingsInfo   `json:"savings"`
+	OCPP     ocppInfo           `json:"ocpp"`
 }
 
 type mqttStatus struct {
@@ -117,6 +120,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	connected, broker := s.statusProvider.MQTTStatus()
 	state := s.statusProvider.ChargingState()
 	chargers := s.statusProvider.Chargers()
+	savings := s.statusProvider.Savings()
 
 	data := statusPageData{
 		IngressPath:   r.Header.Get("X-Ingress-Path"),
@@ -125,6 +129,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		MQTTBroker:    broker,
 		Chargers:      toChargerStatus(chargers),
 		Charging:      state,
+		Savings:       savings,
 		OCPPPort:      s.ocppPort,
 		OCPPPath:      s.ocppPath,
 		EntityIDs:     s.entityIDs,
@@ -145,6 +150,7 @@ func (s *Server) handleStatusJSON(w http.ResponseWriter, r *http.Request) {
 	connected, broker := s.statusProvider.MQTTStatus()
 	state := s.statusProvider.ChargingState()
 	chargers := s.statusProvider.Chargers()
+	savings := s.statusProvider.Savings()
 
 	resp := statusResponse{
 		MQTT: mqttStatus{
@@ -153,6 +159,7 @@ func (s *Server) handleStatusJSON(w http.ResponseWriter, r *http.Request) {
 		},
 		Chargers: toChargerStatus(chargers),
 		Charging: state,
+		Savings:  savings,
 		OCPP: ocppInfo{
 			Port: s.ocppPort,
 			Path: s.ocppPath,
