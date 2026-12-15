@@ -5,7 +5,7 @@
     --accent:#e0a449;--accent-hover:#edb251;--accent-dim:rgba(224,164,73,0.15);
     --success:#7fa86a;--success-dim:rgba(127,168,106,0.15);
     --warn:#c89446;--warn-dim:rgba(200,148,70,0.15);
-    --danger:#d97a64;--danger-dim:rgba(217,122,100,0.15);
+    --danger:#de8a76;--danger-dim:rgba(222,138,118,0.15);
 }
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
