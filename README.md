@@ -4,12 +4,15 @@
 [![Go](https://img.shields.io/badge/Go-1.25-00ADD8.svg)](https://go.dev)
 [![OCPP](https://img.shields.io/badge/OCPP-1.6--J-green.svg)](https://openchargealliance.org/)
 
-> ⚠️ **Alpha — simulator-validated only.** This CSMS has been tested against an
-> OCPP 1.6-J simulator. Real hardware validation (ABB Terra AC) is in progress.
+> ⚠️ **Alpha.** The author runs this CSMS at home with an ABB Terra AC
+> (owner-tested on one real charger), and it is covered by simulator and
+> automated tests. Compatibility with other chargers is not verified — if you
+> try it with another charger, please share your results in
+> [GitHub issues](https://github.com/CTM-Labs/panya-charge-oss/issues).
 > Use at your own risk. See [Target Hardware](docs/hardware/abb-terra-ac.md)
 > for details.
 
-Open-source OCPP 1.6-J protocol bridge for EV chargers. Connects any OCPP 1.6-J compatible charger to Home Assistant, enabling smart charging with solar surplus optimization.
+Open-source OCPP 1.6-J protocol bridge for EV chargers. Connects an OCPP 1.6-J compatible charger to Home Assistant, enabling smart charging with solar surplus optimization.
 
 ## What It Does
 
@@ -33,6 +36,12 @@ See **[Install Guide](docs/add-on-install.md)** for full details and troubleshoo
 ## Status Page
 
 The add-on serves a read-only status page via HA ingress — click **Open Web UI** on the add-on page. Shows runtime information: OCPP URL, MQTT connection state, connected chargers, smart charging readings, and configured energy entity IDs.
+
+![Web UI status page showing the OCPP URL, MQTT connection, a connected demo charger, smart charging readings, and configured energy entity IDs (demo data)](docs/images/webui-status-v041.png)
+
+Each charger appears in Home Assistant as a device with its sensors and controls, discovered automatically via MQTT:
+
+![Home Assistant device page for a demo charger, showing device info, sensors, and charging controls (demo data)](docs/images/ha-device-page.png)
 
 ## Smart Charging Setup
 

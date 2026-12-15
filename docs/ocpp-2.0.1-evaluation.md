@@ -16,7 +16,7 @@
 
 - The ABB Terra AC wallbox line is natively documented and OCA-certified for **OCPP 1.6-J** (see ABB Terra AC Wallbox OCPP 1.6 Implementation Overview v1.8 and [`docs/hardware/abb-terra-ac.md`](./hardware/abb-terra-ac.md)).
 - ABB's OCA OCPP 2.0.1 certifications target commercial DC fast chargers (e.g., Terra 184), not the residential Terra AC wallbox.
-- Hardware validation of OCPP 1.6-J on the ABB Terra AC remains the higher priority.
+- OCPP 1.6-J is already owner-tested on one ABB Terra AC at home (also covered by simulator and automated tests); other chargers remain unverified.
 
 ### Broader Residential Market
 

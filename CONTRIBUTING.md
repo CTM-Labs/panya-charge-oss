@@ -88,9 +88,11 @@ go test -race ./...
 
 The smart charging calculator (`internal/domain/smartcharging/`) and proxy policy (`internal/domain/proxy/`) have unit tests. MQTT discovery (`internal/adapter/outbound/mqtt/`) has snapshot tests for Home Assistant payloads.
 
-> **Note:** The CSMS is currently validated against an OCPP 1.6-J simulator.
-> Real hardware testing (ABB Terra AC) is pending. If you have access to OCPP
-> 1.6-J hardware, compatibility testing and bug reports are especially welcome.
+> **Note:** The author runs this CSMS at home with an ABB Terra AC
+> (owner-tested on one real charger), and it is covered by simulator and
+> automated tests. Compatibility with other chargers is not verified — if you
+> try another OCPP 1.6-J charger, please share your results in
+> [GitHub issues](https://github.com/CTM-Labs/panya-charge-oss/issues).
 
 ## Commit Conventions
 

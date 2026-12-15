@@ -26,7 +26,7 @@ Supervisor API — no bridge automations needed.
 |-------------|---------|
 | Home Assistant | 2024.x or newer (MQTT Discovery support) |
 | MQTT Broker | Mosquitto broker add-on (recommended) or external broker |
-| OCPP 1.6-J Charger | Target: ABB Terra AC; any OCPP 1.6-J charger should work (simulator-validated, hardware testing pending) |
+| OCPP 1.6-J Charger | Target: ABB Terra AC (owner-tested on one real charger at home; also simulator/automated tests). Other chargers unverified — please share results in [GitHub issues](https://github.com/CTM-Labs/panya-charge-oss/issues) |
 | Network | Charger must reach HA on port 8887 (TCP) |
 
 ### 1. Install the Add-on
