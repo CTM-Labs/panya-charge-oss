@@ -17,6 +17,7 @@ import (
 	"github.com/CTM-Labs/panya-charge-oss/internal/config"
 	"github.com/CTM-Labs/panya-charge-oss/internal/domain/ports"
 	"github.com/CTM-Labs/panya-charge-oss/internal/domain/proxy"
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/savings"
 	"github.com/CTM-Labs/panya-charge-oss/internal/domain/smartcharging"
 	pkgcsms "github.com/CTM-Labs/panya-charge-oss/pkg/csms"
 )
@@ -40,6 +41,8 @@ type CSMS struct {
 	publisher  *outmqtt.Publisher
 	subscriber *inmqtt.Subscriber
 	energy     ports.EnergySource
+	savings    *savings.Tracker
+	savingsCh  <-chan pkgcsms.Event
 
 	cancelFn context.CancelFunc
 	wg       sync.WaitGroup
@@ -140,6 +143,21 @@ func New(cfg config.Config) (*CSMS, error) {
 	handler.SetOverrideClearer(controller)
 	publisher.SetSolarThresholdGetter(controller.GetSolarThreshold)
 
+	// Savings tracker: attribute meter deltas to solar vs grid based on the
+	// live grid reading. NoOpEnergySource reports stale, so without energy
+	// entities everything is attributed to grid.
+	savingsTracker := savings.NewTracker(
+		savings.Tariff{
+			GridPricePerKWh:   cfg.Tariff.GridPricePerKWh,
+			ExportPricePerKWh: cfg.Tariff.ExportPricePerKWh,
+			Currency:          cfg.Tariff.Currency,
+		},
+		energy.GetGridPowerW,
+		func() bool { return !energy.IsGridStale(staleTimeout) },
+	)
+	publisher.SetCurrencyGetter(func() string { return cfg.Tariff.Currency })
+	savingsCh := emitter.Subscribe()
+
 	// Disable smart charging when no energy entities are configured.
 	// NoOpEnergySource reports always-stale, which would cause the controller
 	// to revert all chargers to safe state (6A) every 10 seconds — even though
@@ -186,6 +204,8 @@ func New(cfg config.Config) (*CSMS, error) {
 		publisher:   publisher,
 		subscriber:  subscriber,
 		energy:      energy,
+		savings:     savingsTracker,
+		savingsCh:   savingsCh,
 		logger:      logger,
 		levelVar:    levelVar,
 	}, nil
@@ -205,10 +225,14 @@ func (c *CSMS) Start(ctx context.Context) error {
 	c.energy.Start(ctx)
 	c.server.Start()
 
-	c.wg.Add(1)
+	c.wg.Add(2)
 	go func() {
 		defer c.wg.Done()
 		c.controller.Run(ctx)
+	}()
+	go func() {
+		defer c.wg.Done()
+		c.runSavingsTracker(ctx)
 	}()
 
 	<-ctx.Done()
@@ -388,6 +412,59 @@ func (c *CSMS) ChargingState() pkgcsms.ChargingState {
 		ConsumptionW: state.ConsumptionW,
 		Enabled:      state.Enabled,
 	}
+}
+
+// runSavingsTracker drains the internal emitter for meter and session-end
+// events, feeding the savings tracker and publishing the resulting HA values.
+func (c *CSMS) runSavingsTracker(ctx context.Context) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case ev, ok := <-c.savingsCh:
+			if !ok {
+				return
+			}
+			switch e := ev.(type) {
+			case pkgcsms.MeterValue:
+				c.savings.OnMeter(e.ChargerID, e.EnergyWh)
+				sess := c.savings.Session(e.ChargerID)
+				c.publisher.PublishSessionSavings(e.ChargerID, sess.Savings)
+				c.publisher.PublishMonthSavings(c.savings.Month().Savings)
+			case pkgcsms.TransactionStopped:
+				final := c.savings.OnSessionEnd(e.ChargerID)
+				c.publisher.PublishSessionSavings(e.ChargerID, final.Savings)
+				c.publisher.PublishMonthSavings(c.savings.Month().Savings)
+			}
+		}
+	}
+}
+
+// Savings returns a point-in-time snapshot of estimated money savings.
+// Session values aggregate all chargers (active or last finished session);
+// month values cover the current calendar month.
+func (c *CSMS) Savings() pkgcsms.SavingsInfo {
+	month := c.savings.Month()
+	info := pkgcsms.SavingsInfo{
+		MonthSolarKWh: month.SolarKWh,
+		MonthGridKWh:  month.GridKWh,
+		MonthSavings:  month.Savings,
+		Currency:      month.Currency,
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	chargers, err := c.chargerRepo.ListChargers(ctx)
+	if err != nil {
+		return info
+	}
+	for _, ch := range chargers {
+		sess := c.savings.Session(ch.ID)
+		info.SessionSolarKWh += sess.SolarKWh
+		info.SessionGridKWh += sess.GridKWh
+		info.SessionSavings += sess.Savings
+	}
+	return info
 }
 
 type cmdBridge struct {

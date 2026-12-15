@@ -14,6 +14,19 @@ type ChargingParams struct {
 	DefaultAmps          int
 }
 
+// SavingsInfo is a point-in-time snapshot of estimated money savings.
+// Session values cover the active session (or the last finished one); month
+// values accumulate over the current calendar month.
+type SavingsInfo struct {
+	SessionSolarKWh float64
+	SessionGridKWh  float64
+	SessionSavings  float64
+	MonthSolarKWh   float64
+	MonthGridKWh    float64
+	MonthSavings    float64
+	Currency        string
+}
+
 // Facade defines the contract that a cloud-wrapping GoCSMS must implement.
 // It exposes charger management, event subscription, and lifecycle control.
 type Facade interface {
@@ -53,4 +66,7 @@ type Facade interface {
 	// ChargingState returns a point-in-time snapshot of the smart charging
 	// runtime state.
 	ChargingState() ChargingState
+
+	// Savings returns a point-in-time snapshot of estimated money savings.
+	Savings() SavingsInfo
 }
