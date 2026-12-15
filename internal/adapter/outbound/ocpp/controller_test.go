@@ -3,6 +3,7 @@ package ocpp
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"testing"
@@ -934,16 +935,10 @@ func TestController_SolarGateRetriesResumeRefusedByCooldown(t *testing.T) {
 		t.Fatalf("RemoteStopCalls = %d, want 1: the gate stopped the charge", len(cmd.RemoteStopCalls))
 	}
 
-	ended := time.Now()
-	sess := sr.Sessions["sess-1"]
-	sess.StoppedAt = &ended
-	sr.Sessions["sess-1"] = sess
-	cr.Connectors["CHG-A"] = []charger.Connector{
-		{ChargerID: "CHG-A", ConnectorID: 1, Status: charger.StatusAvailable},
-	}
+	endGateSession(cr, sr)
 
 	grid.SolarPowerW = 1500
-	cmd.RemoteStartErr = errors.New("contactor protection: CHG-A on cooldown for 2m50s")
+	cmd.RemoteStartErr = cooldownRefusal
 	for i := 0; i < solarGateStartTicks; i++ {
 		ctrl.tick(context.Background())
 	}
@@ -955,6 +950,39 @@ func TestController_SolarGateRetriesResumeRefusedByCooldown(t *testing.T) {
 	ctrl.tick(context.Background())
 	if len(cmd.RemoteStartCalls) != 2 {
 		t.Errorf("RemoteStartCalls = %d, want 2: a restart refused by the contactor cooldown is retried on the next tick", len(cmd.RemoteStartCalls))
+	}
+}
+
+func TestController_SolarGateDoesNotRetryOtherRestartFailures(t *testing.T) {
+	cmd, cr, sr, grid, ctrl := newGatedCharger(t)
+
+	for i := 0; i < solarGateStopTicks; i++ {
+		ctrl.tick(context.Background())
+	}
+	endGateSession(cr, sr)
+
+	grid.SolarPowerW = 1500
+	cmd.RemoteStartErr = errors.New("charger rejected remote start: Rejected")
+	for i := 0; i < solarGateStartTicks+2; i++ {
+		ctrl.tick(context.Background())
+	}
+	if len(cmd.RemoteStartCalls) != 1 {
+		t.Errorf("RemoteStartCalls = %d, want 1: a restart refused for another reason than the cooldown is not retried", len(cmd.RemoteStartCalls))
+	}
+}
+
+// cooldownRefusal is the error the commander returns while the contactor
+// cooldown rejects a command.
+var cooldownRefusal = fmt.Errorf("%w: CHG-A on cooldown for 2m50s", errContactorCooldown)
+
+// endGateSession plays what the charger reports after it accepted a stop.
+func endGateSession(cr *mocks.MockChargerRepository, sr *mocks.MockSessionRepository) {
+	ended := time.Now()
+	sess := sr.Sessions["sess-1"]
+	sess.StoppedAt = &ended
+	sr.Sessions["sess-1"] = sess
+	cr.Connectors["CHG-A"] = []charger.Connector{
+		{ChargerID: "CHG-A", ConnectorID: 1, Status: charger.StatusAvailable},
 	}
 }
 

@@ -2,6 +2,7 @@ package ocpp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -264,34 +265,16 @@ func (c *Controller) runSolarGate(ctx context.Context, chargers []charger.Charge
 				"tick", below, "need", solarGateStopTicks)
 			return true
 		}
-		if below > int32(solarGateStopTicks) {
-			return true
-		}
 
 		for _, ch := range chargers {
 			if !ch.Online || c.IsManualOverride(ch.ID) {
 				continue
 			}
-			if _, loaded := c.solarGateStopped.LoadOrStore(ch.ID, struct{}{}); loaded {
+			if _, stopped := c.solarGateStopped.Load(ch.ID); stopped {
 				continue
 			}
-			conns, err := c.chargerRepo.ListConnectors(ctx, ch.ID)
-			if err != nil {
-				continue
-			}
-			stopped := false
-			for _, conn := range conns {
-				if conn.ConnectorID == 0 {
-					continue
-				}
-				active, err := c.sessionRepo.GetActiveSession(ctx, ch.ID, conn.ConnectorID)
-				if err != nil || active == nil {
-					continue
-				}
-				_ = c.commander.RemoteStopTransaction(ch.ID, active.TransactionID)
-				stopped = true
-			}
-			if stopped {
+			if c.stopCharger(ctx, ch) {
+				c.solarGateStopped.Store(ch.ID, struct{}{})
 				c.logger.Info("solar production below threshold — stopping charge",
 					"charger", ch.ID, "solar_w", solarW, "threshold_w", threshold)
 			}
@@ -308,32 +291,103 @@ func (c *Controller) runSolarGate(ctx context.Context, chargers []charger.Charge
 			"tick", above, "need", solarGateStartTicks)
 		return true
 	}
-	if above > int32(solarGateStartTicks) {
-		return false
-	}
 
 	for _, ch := range chargers {
-		if !ch.Online {
-			c.solarGateStopped.Delete(ch.ID)
+		if _, stopped := c.solarGateStopped.Load(ch.ID); !stopped {
 			continue
 		}
-		if _, loaded := c.solarGateStopped.LoadAndDelete(ch.ID); !loaded {
+		if c.resumeCharger(ctx, ch) {
 			continue
 		}
-		conns, err := c.chargerRepo.ListConnectors(ctx, ch.ID)
-		if err != nil {
-			continue
-		}
-		for _, conn := range conns {
-			if conn.ConnectorID == 0 {
-				continue
-			}
-			_ = c.commander.RemoteStartTransaction(ch.ID, conn.ConnectorID, "solar")
-		}
-		c.logger.Info("solar production sufficient — resuming charge",
-			"charger", ch.ID, "solar_w", solarW, "threshold_w", threshold)
+		c.solarGateStopped.Delete(ch.ID)
 	}
 
+	return false
+}
+
+// stopCharger sends RemoteStop for every active transaction on the charger.
+// It reports whether the charger counts as stopped: at least one stop was
+// accepted and none was refused. A refused stop is retried on the next tick.
+func (c *Controller) stopCharger(ctx context.Context, ch charger.Charger) bool {
+	conns, err := c.chargerRepo.ListConnectors(ctx, ch.ID)
+	if err != nil {
+		return false
+	}
+	stopped, refused := false, false
+	for _, conn := range conns {
+		if conn.ConnectorID == 0 {
+			continue
+		}
+		active, err := c.sessionRepo.GetActiveSession(ctx, ch.ID, conn.ConnectorID)
+		if err != nil || active == nil {
+			continue
+		}
+		if err := c.commander.RemoteStopTransaction(ch.ID, active.TransactionID); err != nil {
+			c.logStopRefusal("solar gate", ch.ID, conn.ConnectorID, err)
+			refused = true
+			continue
+		}
+		stopped = true
+	}
+	return stopped && !refused
+}
+
+// resumeCharger restarts a charger the solar gate stopped, on every connector
+// that has no active transaction. It reports whether the next tick should
+// retry, which stays true only while the contactor cooldown refuses the start.
+func (c *Controller) resumeCharger(ctx context.Context, ch charger.Charger) bool {
+	conns, err := c.chargerRepo.ListConnectors(ctx, ch.ID)
+	if err != nil {
+		c.logger.Error("failed to list connectors for solar gate resume", "err", err, "charger", ch.ID)
+		return false
+	}
+	started := false
+	for _, conn := range conns {
+		if conn.ConnectorID == 0 {
+			continue
+		}
+		if active, _ := c.sessionRepo.GetActiveSession(ctx, ch.ID, conn.ConnectorID); active != nil {
+			continue
+		}
+		if err := c.commander.RemoteStartTransaction(ch.ID, conn.ConnectorID, "solar"); err != nil {
+			return c.logStartFailure("solar gate resume", ch.ID, conn.ConnectorID, err)
+		}
+		started = true
+	}
+	if started {
+		c.logger.Info("solar production sufficient — resuming charge",
+			"charger", ch.ID,
+			"solar_w", c.energySource.GetSolarPowerW(),
+			"threshold_w", c.solarThreshold.Load())
+	}
+	return false
+}
+
+// logStopRefusal logs a RemoteStop the charger did not accept. The caller
+// retries on the next tick whatever the reason, because a stopped charge is
+// the safe direction.
+func (c *Controller) logStopRefusal(source, chargerID string, connectorID int, err error) {
+	if errors.Is(err, errContactorCooldown) {
+		c.logger.Info("charge stop deferred by contactor cooldown — retrying next tick",
+			"source", source, "charger", chargerID, "connector", connectorID, "err", err)
+		return
+	}
+	c.logger.Warn("charge stop not accepted — retrying next tick",
+		"source", source, "charger", chargerID, "connector", connectorID, "err", err)
+}
+
+// logStartFailure logs a RemoteStart the charger did not accept and reports
+// whether the next tick should retry. Only the contactor cooldown is retried.
+// Any other refusal ends the attempt, so a charger that rejects a start is
+// not asked again on every tick.
+func (c *Controller) logStartFailure(source, chargerID string, connectorID int, err error) bool {
+	if errors.Is(err, errContactorCooldown) {
+		c.logger.Info("charge start deferred by contactor cooldown — retrying next tick",
+			"source", source, "charger", chargerID, "connector", connectorID, "err", err)
+		return true
+	}
+	c.logger.Error("charge start failed — not retrying",
+		"source", source, "charger", chargerID, "connector", connectorID, "err", err)
 	return false
 }
 

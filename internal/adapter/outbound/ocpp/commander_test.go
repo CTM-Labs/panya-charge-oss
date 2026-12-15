@@ -2,6 +2,7 @@ package ocpp
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"sync"
@@ -63,6 +64,21 @@ func TestCommander_SetCooldown_Applied(t *testing.T) {
 	err = cmd.enforceCooldown("CHG-001")
 	if err != nil {
 		t.Errorf("enforceCooldown() = %v, want nil (200s > 100s cooldown)", err)
+	}
+}
+
+func TestCommander_CooldownErrorIsRecognisable(t *testing.T) {
+	cmd := NewCommander(nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	cmd.mu.Lock()
+	cmd.lastStartStop["CHG-001"] = time.Now()
+	cmd.mu.Unlock()
+
+	err := cmd.RemoteStopTransaction("CHG-001", 42)
+	if !errors.Is(err, errContactorCooldown) {
+		t.Errorf("RemoteStopTransaction() error = %v, want errContactorCooldown", err)
+	}
+	if err := cmd.RemoteStartTransaction("CHG-001", 1, "solar"); !errors.Is(err, errContactorCooldown) {
+		t.Errorf("RemoteStartTransaction() error = %v, want errContactorCooldown", err)
 	}
 }
 
