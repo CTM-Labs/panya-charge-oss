@@ -6,7 +6,7 @@ import (
 
 func TestCalculator_Compute(t *testing.T) {
 	// minAmps=6, maxAmps=32, gridVolt=230 → 1A per 230W
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 
 	tests := []struct {
 		name      string
@@ -78,7 +78,7 @@ func TestCalculator_Compute(t *testing.T) {
 // TestCalculator_StopStartDebounce exercises the full state machine:
 // 3 consecutive below-threshold ticks to stop, 2 above-threshold to resume.
 func TestCalculator_StopStartDebounce(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 	const id = "ABB-001"
 
 	// Establish a running state at 13A (3000W surplus).
@@ -124,7 +124,7 @@ func TestCalculator_StopStartDebounce(t *testing.T) {
 // TestCalculator_StopDebounceResetsOnAboveTick ensures a single above-threshold
 // reading during the stop-debounce window resets the counter.
 func TestCalculator_StopDebounceResetsOnAboveTick(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 	const id = "ABB-001"
 
 	// Running at 13A.
@@ -145,7 +145,7 @@ func TestCalculator_StopDebounceResetsOnAboveTick(t *testing.T) {
 }
 
 func TestCalculator_Hysteresis(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 
 	// First call: 3000W surplus → 13A
 	r1 := c.Compute("ABB-001", MeterSample{GridPowerW: -3000})
@@ -167,7 +167,7 @@ func TestCalculator_Hysteresis(t *testing.T) {
 }
 
 func TestCalculator_PerChargerHysteresis(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 
 	// Charger A: 3000W → 13A
 	rA1 := c.Compute("ABB-A", MeterSample{GridPowerW: -3000})
@@ -195,7 +195,7 @@ func TestCalculator_PerChargerHysteresis(t *testing.T) {
 }
 
 func TestCalculator_CappedAtMaxAmps(t *testing.T) {
-	c := NewCalculator(6, 16, 230.0) // maxAmps=16
+	c := NewCalculator(6, 16, 230.0, 1) // maxAmps=16
 
 	r := c.Compute("ABB-001", MeterSample{GridPowerW: -10000})
 	if r.LimitAmps != 16 {
@@ -203,8 +203,36 @@ func TestCalculator_CappedAtMaxAmps(t *testing.T) {
 	}
 }
 
+// An OCPP amp limit applies to each phase the car charges on, so the same
+// surplus is fewer amps on three phases (issue #33).
+func TestCalculator_PhasesAndVoltage(t *testing.T) {
+	tests := []struct {
+		name     string
+		volts    float64
+		phases   int
+		surplusW float64
+		wantAmps int
+	}{
+		{name: "one phase at 230V keeps the current limit", volts: 230, phases: 1, surplusW: 4140, wantAmps: 18},
+		{name: "three phases at 230V", volts: 230, phases: 3, surplusW: 4140, wantAmps: 6},
+		{name: "three phases round down to the whole amp", volts: 230, phases: 3, surplusW: 4829, wantAmps: 6},
+		{name: "one phase at 120V", volts: 120, phases: 1, surplusW: 2760, wantAmps: 23},
+		{name: "three phases at 120V", volts: 120, phases: 3, surplusW: 2160, wantAmps: 6},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := NewCalculator(6, 32, tt.volts, tt.phases)
+			r := c.Compute("ABB-001", MeterSample{GridPowerW: -tt.surplusW})
+			if r.LimitAmps != tt.wantAmps || r.ShouldStop {
+				t.Errorf("Compute(%v W surplus, %d phases, %v V) = %d A, stop %v; want %d A and no stop (%s)",
+					tt.surplusW, tt.phases, tt.volts, r.LimitAmps, r.ShouldStop, tt.wantAmps, r.Reason)
+			}
+		})
+	}
+}
+
 func TestCompute_SolarSurplusPrimary(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 
 	r := c.Compute("ABB-001", MeterSample{
 		SolarPowerW:          5000,
@@ -222,7 +250,7 @@ func TestCompute_SolarSurplusPrimary(t *testing.T) {
 }
 
 func TestCompute_GridFallback(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 
 	r := c.Compute("ABB-001", MeterSample{
 		GridPowerW: -4000,
@@ -236,7 +264,7 @@ func TestCompute_GridFallback(t *testing.T) {
 }
 
 func TestCompute_SolarOnly_PartialSource_FallsBackToGrid(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 
 	// Solar is fresh but consumption is missing: solar production alone does
 	// not tell us how much remains after house load, so use grid fallback.
@@ -251,7 +279,7 @@ func TestCompute_SolarOnly_PartialSource_FallsBackToGrid(t *testing.T) {
 }
 
 func TestCompute_NonExportSolar_UsesSolarMinusConsumption(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 
 	// Grid never goes negative (no export); solar - consumption still finds
 	// the remaining solar available for the EV.
@@ -268,7 +296,7 @@ func TestCompute_NonExportSolar_UsesSolarMinusConsumption(t *testing.T) {
 }
 
 func TestCompute_SolarBelowConsumption_StopsDebounced(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 
 	sample := MeterSample{
 		SolarPowerW:          1000,
@@ -286,7 +314,7 @@ func TestCompute_SolarBelowConsumption_StopsDebounced(t *testing.T) {
 }
 
 func TestCompute_ForecastFallback(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 
 	r := c.Compute("ABB-001", MeterSample{
 		ForecastSolarW:       5000,
@@ -305,7 +333,7 @@ func TestCompute_ForecastFallback(t *testing.T) {
 }
 
 func TestCompute_LiveSolarPrecedesForecast(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 
 	r := c.Compute("ABB-001", MeterSample{
 		SolarPowerW:          3000,
@@ -325,7 +353,7 @@ func TestCompute_LiveSolarPrecedesForecast(t *testing.T) {
 }
 
 func TestCompute_ForecastWithoutConsumption_FallsBackToGrid(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 
 	r := c.Compute("ABB-001", MeterSample{
 		ForecastSolarW:   5000,
@@ -342,7 +370,7 @@ func TestCompute_ForecastWithoutConsumption_FallsBackToGrid(t *testing.T) {
 }
 
 func TestCompute_ForecastBelowConsumption_StopsDebounced(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 
 	sample := MeterSample{
 		ForecastSolarW:       1000,
@@ -451,7 +479,7 @@ func TestHasSensorDrift_False(t *testing.T) {
 }
 
 func TestCalculator_SetLimits_RaceFree(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 	done := make(chan struct{})
 
 	sample := MeterSample{GridPowerW: -3000}
@@ -471,7 +499,7 @@ func TestCalculator_SetLimits_RaceFree(t *testing.T) {
 }
 
 func TestCalculator_SetLimits_HotApplied(t *testing.T) {
-	c := NewCalculator(6, 32, 230.0)
+	c := NewCalculator(6, 32, 230.0, 1)
 
 	r1 := c.Compute("CHG-001", MeterSample{GridPowerW: -10000})
 	if r1.LimitAmps != 32 {

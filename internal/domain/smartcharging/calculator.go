@@ -23,16 +23,18 @@ type Calculator struct {
 	minAmps    int
 	maxAmps    int
 	gridVolt   float64
+	phases     int
 	hysteresis int
 	lastLimit  map[string]int
 	stopState  map[string]*chargerStopState
 }
 
-func NewCalculator(minAmps, maxAmps int, gridVolt float64) *Calculator {
+func NewCalculator(minAmps, maxAmps int, gridVolt float64, phases int) *Calculator {
 	return &Calculator{
 		minAmps:    minAmps,
 		maxAmps:    maxAmps,
 		gridVolt:   gridVolt,
+		phases:     phases,
 		hysteresis: 2,
 		lastLimit:  make(map[string]int),
 		stopState:  make(map[string]*chargerStopState),
