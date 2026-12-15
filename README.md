@@ -21,6 +21,8 @@ Open-source OCPP 1.6-J protocol bridge for EV chargers. Connects an OCPP 1.6-J c
 - **Smart Charging** — Adjusts charging current based on solar surplus, reading grid/solar/consumption entities directly via the HA Supervisor API
 - **Safety** — 180s contactor cooldown, 6A fallback on data staleness
 
+See the [OCPP compatibility reference](docs/ocpp-compatibility.md) for the supported message set.
+
 ## Install
 
 Install from the Home Assistant Add-on Store:
