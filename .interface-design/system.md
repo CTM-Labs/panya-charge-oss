@@ -15,7 +15,7 @@
 --border-strong:rgba(255,255,255,0.12); /* focus-adjacent */
 --ink:#e7e8ec;              /* primary text */
 --ink-2:#a4a7b0;            /* secondary — labels */
---ink-3:#6a6d76;            /* muted — helpers, metadata */
+--ink-3:#8a8d96;            /* muted — helpers, metadata */
 --accent:#e0a449;           /* amber — Save, focus, active ONLY */
 --accent-hover:#edb251;
 --accent-dim:rgba(224,164,73,0.15);     /* focus glow */
@@ -23,8 +23,8 @@
 --success-dim:rgba(127,168,106,0.15);
 --warn:#c89446;             /* amber family — rebuild badge */
 --warn-dim:rgba(200,148,70,0.15);
---danger:#b5624e;           /* muted clay — errors */
---danger-dim:rgba(181,98,78,0.15);
+--danger:#de8a76;           /* muted clay — errors */
+--danger-dim:rgba(222,138,118,0.15);
 ```
 
 ## Depth Strategy

@@ -16,6 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Contrast check
+        run: node scripts/check-contrast.js
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
