@@ -89,15 +89,7 @@ func buildFacade(cfg *config.Config) (csms.Facade, error) {
 			Topics:                 cfg.MQTT.Topics,
 			DisconnectThresholdSec: cfg.MQTT.DisconnectThresholdSec,
 		},
-		Charging: csmsfactory.ChargingConfig{
-			MinAmps:              cfg.Charging.MinAmps,
-			MaxAmps:              cfg.Charging.MaxAmps,
-			ContactorCooldownSec: cfg.Charging.ContactorCooldownSec,
-			DefaultAmps:          cfg.Charging.DefaultAmps,
-			SolarThresholdW:      cfg.Charging.SolarThresholdW,
-			LowSurplusAction:     cfg.Charging.LowSurplusAction,
-			Schedule:             cfg.Charging.Schedule,
-		},
-		Energy: cfg.Energy,
+		Charging: cfg.Charging,
+		Energy:   cfg.Energy,
 	})
 }

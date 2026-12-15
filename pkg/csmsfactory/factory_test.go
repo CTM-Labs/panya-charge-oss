@@ -10,7 +10,7 @@ import (
 
 func TestNew_RejectsMinAmpsBelow6(t *testing.T) {
 	_, err := New(Config{
-		Charging: ChargingConfig{MinAmps: 3, MaxAmps: 32},
+		Charging: config.ChargingConfig{MinAmps: 3, MaxAmps: 32},
 	})
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "min_amps")
@@ -18,7 +18,7 @@ func TestNew_RejectsMinAmpsBelow6(t *testing.T) {
 
 func TestNew_MinAmpsZeroDoesNotError(t *testing.T) {
 	_, err := New(Config{
-		Charging: ChargingConfig{MinAmps: 0, MaxAmps: 32},
+		Charging: config.ChargingConfig{MinAmps: 0, MaxAmps: 32},
 		MQTT:     MQTTConfig{Broker: "tcp://invalid:1"},
 	})
 	if err != nil {
@@ -28,7 +28,7 @@ func TestNew_MinAmpsZeroDoesNotError(t *testing.T) {
 
 func TestNew_RejectsMaxAmpsAbove32(t *testing.T) {
 	_, err := New(Config{
-		Charging: ChargingConfig{MinAmps: 6, MaxAmps: 48},
+		Charging: config.ChargingConfig{MinAmps: 6, MaxAmps: 48},
 	})
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "max_amps")
@@ -46,7 +46,7 @@ func TestNew_AppliesDefaultsBeforeConnection(t *testing.T) {
 
 func TestNew_ValidScheduleConfigAccepted(t *testing.T) {
 	_, err := New(Config{
-		Charging: ChargingConfig{
+		Charging: config.ChargingConfig{
 			Schedule: config.ScheduleConfig{
 				Enabled:  true,
 				Mode:     "offpeak",
@@ -63,7 +63,7 @@ func TestNew_ValidScheduleConfigAccepted(t *testing.T) {
 
 func TestNew_InvalidScheduleConfigRejected(t *testing.T) {
 	_, err := New(Config{
-		Charging: ChargingConfig{
+		Charging: config.ChargingConfig{
 			Schedule: config.ScheduleConfig{
 				Enabled:  true,
 				Mode:     "offpeak",
