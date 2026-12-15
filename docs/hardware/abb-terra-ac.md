@@ -1,8 +1,9 @@
 # Hardware Reference — ABB Terra AC W22-G5-R-0
 
-> **Status:** Target hardware. This document reflects OCPP protocol research
-> and vendor documentation. The CSMS has been validated against an OCPP
-> simulator; real hardware testing on the ABB Terra AC is pending.
+> **Status:** Target hardware. The author runs this CSMS at home with an ABB
+> Terra AC (owner-tested on one real charger). It is also covered by simulator
+> and automated tests. Compatibility with other chargers is not verified —
+> please share results in [GitHub issues](https://github.com/CTM-Labs/panya-charge-oss/issues).
 
 ## Overview
 
