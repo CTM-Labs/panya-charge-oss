@@ -16,25 +16,31 @@ import (
 )
 
 type Controller struct {
-	commander      ports.ChargerCommander
-	chargerRepo    ports.ChargerRepository
-	sessionRepo    ports.SessionRepository
-	energySource   ports.EnergySource
-	publisher      ports.EventPublisher
-	calc           *smartcharging.Calculator
-	pollInterval   time.Duration
-	safeAmps       atomic.Int32
-	staleTimeout   time.Duration
-	logger         *slog.Logger
-	lastSetAmps    sync.Map
-	lastShouldStop sync.Map
-	emitter        EventEmitter
-	enabled        atomic.Bool
-	manualOverride sync.Map // keyed by chargerID; value is struct{}{}
-	solarThreshold    atomic.Int32
-	solarGateStopped  sync.Map
-	solarBelowTicks   atomic.Int32
-	solarAboveTicks   atomic.Int32
+	commander        ports.ChargerCommander
+	chargerRepo      ports.ChargerRepository
+	sessionRepo      ports.SessionRepository
+	energySource     ports.EnergySource
+	publisher        ports.EventPublisher
+	calc             *smartcharging.Calculator
+	pollInterval     time.Duration
+	safeAmps         atomic.Int32
+	staleTimeout     time.Duration
+	logger           *slog.Logger
+	lastSetAmps      sync.Map
+	lastShouldStop   sync.Map
+	emitter          EventEmitter
+	enabled          atomic.Bool
+	manualOverride   sync.Map // keyed by chargerID; value is struct{}{}
+	solarThreshold   atomic.Int32
+	solarGateStopped sync.Map
+	solarBelowTicks  atomic.Int32
+	solarAboveTicks  atomic.Int32
+	stopOnLowSurplus atomic.Bool
+	// lowSurplusPaused holds one entry per connector this controller stopped
+	// for low surplus, keyed "chargerID:connectorID" with the transaction ID
+	// it stopped as the value. The value separates this controller's stop from
+	// a transaction someone else started on the same connector.
+	lowSurplusPaused sync.Map
 }
 
 const (
@@ -164,6 +170,21 @@ func (c *Controller) LastSetAmps(chargerID string, connectorID int) int {
 		return prev.(int)
 	}
 	return 0
+}
+
+// SetStopOnLowSurplus chooses what a surplus below the minimum current does:
+// stop the transaction and restart it later, instead of clamping to the
+// minimum current.
+func (c *Controller) SetStopOnLowSurplus(stop bool) {
+	c.stopOnLowSurplus.Store(stop)
+	c.logger.Info("controller: low surplus action updated", "action", lowSurplusActionName(stop))
+}
+
+func lowSurplusActionName(stop bool) string {
+	if stop {
+		return "stop"
+	}
+	return "min_amps"
 }
 
 // SetSolarThreshold sets the solar production threshold (Watts).
@@ -439,17 +460,60 @@ func (c *Controller) processCharger(ctx context.Context, ch charger.Charger, sam
 	}
 
 	for _, conn := range conns {
+		key := fmt.Sprintf("%s:%d", ch.ID, conn.ConnectorID)
+		if c.resumePausedLowSurplus(ctx, ch, conn, key, sample) {
+			continue
+		}
 		if conn.Status != "Charging" && conn.Status != "SuspendedEVSE" {
 			continue
 		}
-		c.processConnector(ch, conn, sample)
+		c.processConnector(ctx, ch, conn, key, sample)
 	}
 }
 
-func (c *Controller) processConnector(ch charger.Charger, conn charger.Connector, sample smartcharging.MeterSample) {
+// resumePausedLowSurplus handles a connector this controller stopped for low
+// surplus. It reports whether the connector is still paused, so the caller
+// leaves it alone for this tick. The calculator's own debounce decides when
+// the surplus can carry the minimum again, so the connector restarts only
+// after that debounce passes.
+func (c *Controller) resumePausedLowSurplus(ctx context.Context, ch charger.Charger, conn charger.Connector, key string, sample smartcharging.MeterSample) bool {
+	tx, paused := c.lowSurplusPaused.Load(key)
+	if !paused {
+		return false
+	}
+
+	active, _ := c.sessionRepo.GetActiveSession(ctx, ch.ID, conn.ConnectorID)
+	if active != nil {
+		if active.TransactionID == tx.(int) {
+			// The charger has not confirmed the stop yet.
+			return true
+		}
+		// Someone else started this connector. Manage it as a charging connector.
+		c.lowSurplusPaused.Delete(key)
+		return true
+	}
+
+	if c.calc.Compute(ch.ID, sample).ShouldStop {
+		return true
+	}
+
+	err := c.commander.RemoteStartTransaction(ch.ID, conn.ConnectorID, "solar")
+	if err != nil && c.logStartFailure("low surplus resume", ch.ID, conn.ConnectorID, err) {
+		return true
+	}
+	c.lowSurplusPaused.Delete(key)
+	if err != nil {
+		return true
+	}
+
+	c.logger.Info("surplus returned — charge restarted",
+		"charger", ch.ID, "connector", conn.ConnectorID)
+	return true
+}
+
+func (c *Controller) processConnector(ctx context.Context, ch charger.Charger, conn charger.Connector, key string, sample smartcharging.MeterSample) {
 	result := c.calc.Compute(ch.ID, sample)
 
-	key := fmt.Sprintf("%s:%d", ch.ID, conn.ConnectorID)
 	if prev, loaded := c.lastShouldStop.Load(key); !loaded || prev.(bool) != result.ShouldStop {
 		c.lastShouldStop.Store(key, result.ShouldStop)
 		limitAmps := result.LimitAmps
@@ -473,20 +537,25 @@ func (c *Controller) processConnector(ch charger.Charger, conn charger.Connector
 				"connector", conn.ConnectorID,
 				"safeAmps", safeAmps,
 			)
-			return
-		}
-		c.logger.Info("insufficient surplus — safe state",
-			"charger", ch.ID,
-			"connector", conn.ConnectorID,
-			"limit", c.safeAmps.Load(),
-		)
-		if err := c.commander.SetChargingProfile(ch.ID, conn.ConnectorID, safeAmps); err != nil {
-			c.logger.Error("failed to set safe profile", "err", err, "charger", ch.ID)
 		} else {
-			c.lastSetAmps.Store(key, safeAmps)
-			if c.publisher != nil {
-				c.publisher.PublishChargerCurrent(ch.ID, safeAmps)
+			c.logger.Info("insufficient surplus — safe state",
+				"charger", ch.ID,
+				"connector", conn.ConnectorID,
+				"limit", c.safeAmps.Load(),
+			)
+			if err := c.commander.SetChargingProfile(ch.ID, conn.ConnectorID, safeAmps); err != nil {
+				c.logger.Error("failed to set safe profile", "err", err, "charger", ch.ID)
+			} else {
+				c.lastSetAmps.Store(key, safeAmps)
+				if c.publisher != nil {
+					c.publisher.PublishChargerCurrent(ch.ID, safeAmps)
+				}
 			}
+		}
+		// The stop runs on every tick while the surplus stays low, even when
+		// the clamp above was already sent and deduped.
+		if c.stopOnLowSurplus.Load() {
+			c.stopForLowSurplus(ctx, ch, conn, key)
 		}
 		return
 	}
@@ -524,6 +593,24 @@ func (c *Controller) processConnector(ch charger.Charger, conn charger.Connector
 	if c.publisher != nil {
 		c.publisher.PublishChargerCurrent(ch.ID, result.LimitAmps)
 	}
+}
+
+// stopForLowSurplus stops the connector's transaction. A refused stop is not
+// recorded, so the next tick tries again: keeping the charge stopped is the
+// safe direction. The connector already carries the minimum current, so a
+// refused stop leaves the clamped behaviour in place.
+func (c *Controller) stopForLowSurplus(ctx context.Context, ch charger.Charger, conn charger.Connector, key string) {
+	active, err := c.sessionRepo.GetActiveSession(ctx, ch.ID, conn.ConnectorID)
+	if err != nil || active == nil {
+		return
+	}
+	if err := c.commander.RemoteStopTransaction(ch.ID, active.TransactionID); err != nil {
+		c.logStopRefusal("low surplus", ch.ID, conn.ConnectorID, err)
+		return
+	}
+	c.lowSurplusPaused.Store(key, active.TransactionID)
+	c.logger.Info("insufficient surplus — transaction stopped",
+		"charger", ch.ID, "connector", conn.ConnectorID, "tx_id", active.TransactionID)
 }
 
 func abs(x int) int {

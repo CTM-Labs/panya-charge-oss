@@ -16,6 +16,29 @@ func TestDefaultsWhenNoFile(t *testing.T) {
 	if cfg.Charging.ContactorCooldownSec != 180 {
 		t.Errorf("ContactorCooldownSec = %d, want 180", cfg.Charging.ContactorCooldownSec)
 	}
+	if cfg.Charging.LowSurplusAction != "min_amps" {
+		t.Errorf("LowSurplusAction = %q, want \"min_amps\"", cfg.Charging.LowSurplusAction)
+	}
+}
+
+func TestLowSurplusActionValidation(t *testing.T) {
+	for _, tt := range []struct {
+		action  string
+		wantErr bool
+	}{
+		{"min_amps", false},
+		{"stop", false},
+		{"", true},
+		{"halt", true},
+	} {
+		t.Run(tt.action, func(t *testing.T) {
+			cfg := defaultConfig()
+			cfg.Charging.LowSurplusAction = tt.action
+			if err := cfg.validate(); (err != nil) != tt.wantErr {
+				t.Errorf("validate() error = %v, wantErr = %v", err, tt.wantErr)
+			}
+		})
+	}
 }
 
 func TestEnvOverrides(t *testing.T) {
