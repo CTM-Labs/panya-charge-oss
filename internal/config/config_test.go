@@ -71,6 +71,52 @@ func TestValidation_MinExceedsMax(t *testing.T) {
 	}
 }
 
+func TestTariffDefaults(t *testing.T) {
+	cfg := defaultConfig()
+	if cfg.Tariff.GridPricePerKWh != 4.20 {
+		t.Errorf("GridPricePerKWh = %v, want 4.20", cfg.Tariff.GridPricePerKWh)
+	}
+	if cfg.Tariff.ExportPricePerKWh != 2.20 {
+		t.Errorf("ExportPricePerKWh = %v, want 2.20", cfg.Tariff.ExportPricePerKWh)
+	}
+	if cfg.Tariff.Currency != "THB" {
+		t.Errorf("Currency = %q, want THB", cfg.Tariff.Currency)
+	}
+}
+
+func TestValidation_Tariff(t *testing.T) {
+	t.Run("negative grid price", func(t *testing.T) {
+		cfg := defaultConfig()
+		cfg.Tariff.GridPricePerKWh = -1
+		if err := cfg.validate(); err == nil {
+			t.Error("validate should fail for negative grid_price_per_kwh")
+		}
+	})
+	t.Run("negative export price", func(t *testing.T) {
+		cfg := defaultConfig()
+		cfg.Tariff.ExportPricePerKWh = -1
+		if err := cfg.validate(); err == nil {
+			t.Error("validate should fail for negative export_price_per_kwh")
+		}
+	})
+	t.Run("empty currency", func(t *testing.T) {
+		cfg := defaultConfig()
+		cfg.Tariff.Currency = ""
+		if err := cfg.validate(); err == nil {
+			t.Error("validate should fail for empty currency")
+		}
+	})
+	t.Run("valid custom tariff", func(t *testing.T) {
+		cfg := defaultConfig()
+		cfg.Tariff.GridPricePerKWh = 0.30
+		cfg.Tariff.ExportPricePerKWh = 0.08
+		cfg.Tariff.Currency = "EUR"
+		if err := cfg.validate(); err != nil {
+			t.Errorf("validate: %v", err)
+		}
+	})
+}
+
 func TestWebUIDefaults(t *testing.T) {
 	t.Helper()
 

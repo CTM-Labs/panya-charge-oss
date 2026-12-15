@@ -51,6 +51,46 @@ func TestEnvOverrides_ChargingIntegers(t *testing.T) {
 	})
 }
 
+func TestEnvOverrides_Tariff(t *testing.T) {
+	t.Setenv("PANYA_TARIFF_GRID_PRICE_PER_KWH", "5.5")
+	t.Setenv("PANYA_TARIFF_EXPORT_PRICE_PER_KWH", "1.25")
+	t.Setenv("PANYA_TARIFF_CURRENCY", "EUR")
+
+	cfg, err := Load("/nonexistent/config.yaml")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Tariff.GridPricePerKWh != 5.5 {
+		t.Errorf("GridPricePerKWh = %v, want 5.5 (env override)", cfg.Tariff.GridPricePerKWh)
+	}
+	if cfg.Tariff.ExportPricePerKWh != 1.25 {
+		t.Errorf("ExportPricePerKWh = %v, want 1.25 (env override)", cfg.Tariff.ExportPricePerKWh)
+	}
+	if cfg.Tariff.Currency != "EUR" {
+		t.Errorf("Currency = %q, want EUR (env override)", cfg.Tariff.Currency)
+	}
+}
+
+func TestEnvOverrides_TariffDefaults(t *testing.T) {
+	_ = os.Unsetenv("PANYA_TARIFF_GRID_PRICE_PER_KWH")
+	_ = os.Unsetenv("PANYA_TARIFF_EXPORT_PRICE_PER_KWH")
+	_ = os.Unsetenv("PANYA_TARIFF_CURRENCY")
+
+	cfg, err := Load("/nonexistent/config.yaml")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Tariff.GridPricePerKWh != 4.20 {
+		t.Errorf("GridPricePerKWh = %v, want 4.20 (default)", cfg.Tariff.GridPricePerKWh)
+	}
+	if cfg.Tariff.ExportPricePerKWh != 2.20 {
+		t.Errorf("ExportPricePerKWh = %v, want 2.20 (default)", cfg.Tariff.ExportPricePerKWh)
+	}
+	if cfg.Tariff.Currency != "THB" {
+		t.Errorf("Currency = %q, want THB (default)", cfg.Tariff.Currency)
+	}
+}
+
 func TestEnvOverrides_MQTTDisconnectThreshold(t *testing.T) {
 	t.Setenv("PANYA_MQTT_DISCONNECT_THRESHOLD_SEC", "120")
 	cfg, err := Load("/nonexistent/config.yaml")
