@@ -97,6 +97,13 @@ Set to `debug` when troubleshooting connection issues.
 | `default_amps` | `6` | Current applied when the charger first connects or when smart charging falls back |
 | `contactor_cooldown_sec` | `180` | Minimum seconds between start/stop commands to protect the charger contactor |
 | `solar_threshold_w` | `0` | Solar gate threshold in watts. Charging stops while solar production stays below this value. `0` disables the gate |
+| `low_surplus_action` | `min_amps` | What happens when the surplus stays below `min_amps` for about 30 seconds. `min_amps` keeps the charge running at the minimum current. `stop` stops the transaction and restarts it when the surplus recovers |
+
+With `low_surplus_action: stop`, use a consumption sensor that excludes the
+charger's own load. A sensor that includes the charger makes the surplus drop
+as the car charges, and the charge can then cycle between stopped and
+charging. See the [Home Assistant Guide](home-assistant.md) for when that
+happens and for the full behaviour.
 
 ### Energy Entity IDs (Smart Charging)
 

@@ -63,6 +63,8 @@ The solar gate adds an on/off rule on top: charging stops while solar production
 
 Panya estimates the money your solar charging saves, published as HA sensors: **Session Savings** per charger and **Monthly Savings** on the global device, in your tariff currency (configure `tariff_grid_price` / `tariff_export_price` / `tariff_currency` in the add-on Configuration tab). Energy is attributed to solar while grid power is at or below zero and the grid reading is fresh; everything else counts as grid. Savings per kWh = grid price − export price. Values are kept in memory: they reset on restart, and month totals reset each calendar month.
 
+When the solar surplus stays below `min_amps`, the controller clamps the charge to `min_amps`. Set `low_surplus_action` to `stop` to stop the transaction instead. The controller restarts it when the surplus returns. With `stop`, use a consumption sensor that excludes the charger's own load. See **[Home Assistant Guide](docs/home-assistant.md)**.
+
 ## For Developers
 
 To embed the CSMS in your own Go application, see

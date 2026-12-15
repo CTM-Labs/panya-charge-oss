@@ -44,7 +44,16 @@ From `internal/domain/smartcharging/types.go`:
 
 - `surplus > 0` → solar exceeds house load → ramp charging up
 - `surplus < 0` → drawing from grid → ramp charging down
-- `surplus < min_amps × 230V` → stop charging
+- `surplus < min_amps × 230V` → clamp to `min_amps` (default). With
+  `low_surplus_action: stop`, stop the transaction
+
+With `low_surplus_action: stop`, use a consumption sensor that excludes the
+charger's own load. The table above matches this: consumption is house load
+that excludes the EV. If the sensor includes the charger, the surplus drops
+as the car charges. The charge then cycles between stopped and charging
+whenever the true surplus is between `min_amps` and twice `min_amps` in
+watts. At 230 V and 6 A that is 1380 W to 2760 W. The cooldown limits the
+cycle to once per `contactor_cooldown_sec`.
 
 ---
 
