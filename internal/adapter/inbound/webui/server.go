@@ -114,6 +114,9 @@ func templateFuncs() template.FuncMap {
 			kw := watts / 1000.0
 			return strconv.FormatFloat(kw, 'f', 1, 64) + " kW"
 		},
+		"formatKWh": func(kwh float64) string {
+			return strconv.FormatFloat(kwh, 'f', 1, 64) + " kWh"
+		},
 		"formatMoney": func(v float64, currency string) string {
 			cur := currency
 			if cur == "" {

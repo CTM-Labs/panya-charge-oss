@@ -41,3 +41,14 @@ func TestNew_AppliesDefaultsBeforeConnection(t *testing.T) {
 		assert.NotContains(t, err.Error(), "max_amps")
 	}
 }
+
+func TestNew_UnsetTariffFallsBackToDefaults(t *testing.T) {
+	f, err := New(Config{})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	got := f.Savings()
+	if got.Currency != "THB" {
+		t.Errorf("Savings().Currency = %q, want THB (factory must not drop the tariff)", got.Currency)
+	}
+}

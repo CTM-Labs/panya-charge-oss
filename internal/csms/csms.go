@@ -146,16 +146,22 @@ func New(cfg config.Config) (*CSMS, error) {
 	// Savings tracker: attribute meter deltas to solar vs grid based on the
 	// live grid reading. NoOpEnergySource reports stale, so without energy
 	// entities everything is attributed to grid.
+	tariff := cfg.Tariff
+	if tariff.GridPricePerKWh == 0 && tariff.ExportPricePerKWh == 0 && tariff.Currency == "" {
+		// Fully unset (e.g. built via csmsfactory without config.Load) — apply
+		// the same defaults config.Load would have.
+		tariff = config.TariffConfig{GridPricePerKWh: 4.20, ExportPricePerKWh: 2.20, Currency: "THB"}
+	}
 	savingsTracker := savings.NewTracker(
 		savings.Tariff{
-			GridPricePerKWh:   cfg.Tariff.GridPricePerKWh,
-			ExportPricePerKWh: cfg.Tariff.ExportPricePerKWh,
-			Currency:          cfg.Tariff.Currency,
+			GridPricePerKWh:   tariff.GridPricePerKWh,
+			ExportPricePerKWh: tariff.ExportPricePerKWh,
+			Currency:          tariff.Currency,
 		},
 		energy.GetGridPowerW,
 		func() bool { return !energy.IsGridStale(staleTimeout) },
 	)
-	publisher.SetCurrencyGetter(func() string { return cfg.Tariff.Currency })
+	publisher.SetCurrencyGetter(func() string { return tariff.Currency })
 	savingsCh := emitter.Subscribe()
 
 	// Disable smart charging when no energy entities are configured.
