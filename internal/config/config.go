@@ -73,6 +73,10 @@ type ChargingConfig struct {
 	ContactorCooldownSec int            `yaml:"contactor_cooldown_sec"`
 	DefaultAmps          int            `yaml:"default_amps"`
 	SolarThresholdW      int            `yaml:"solar_threshold_w"`
+	// Phases is the number of phases the car charges on: 1 or 3.
+	Phases int `yaml:"phases"`
+	// Voltage is the phase-to-neutral voltage in volts, not line-to-line.
+	Voltage              int            `yaml:"voltage"`
 	LowSurplusAction     string         `yaml:"low_surplus_action"`
 	Schedule             ScheduleConfig `yaml:"schedule"`
 }
@@ -151,6 +155,8 @@ func defaultConfig() *Config {
 			MaxAmps:              32,
 			ContactorCooldownSec: 180,
 			DefaultAmps:          6,
+			Phases:               1,
+			Voltage:              230,
 			LowSurplusAction:     "min_amps",
 			Schedule: ScheduleConfig{
 				Enabled:  false,
@@ -206,6 +212,8 @@ func applyEnvOverrides(cfg *Config) {
 		"PANYA_CHARGING_DEFAULT_AMPS":           &cfg.Charging.DefaultAmps,
 		"PANYA_CHARGING_CONTACTOR_COOLDOWN_SEC": &cfg.Charging.ContactorCooldownSec,
 		"PANYA_CHARGING_SOLAR_THRESHOLD_W":      &cfg.Charging.SolarThresholdW,
+		"PANYA_CHARGING_PHASES":                 &cfg.Charging.Phases,
+		"PANYA_CHARGING_VOLTAGE":                &cfg.Charging.Voltage,
 		"PANYA_CHARGING_SCHEDULE_AMPS":          &cfg.Charging.Schedule.Amps,
 		"PANYA_MQTT_DISCONNECT_THRESHOLD_SEC":   &cfg.MQTT.DisconnectThresholdSec,
 	}
@@ -280,6 +288,12 @@ func (c *Config) validate() error {
 	if c.Charging.MinAmps > c.Charging.MaxAmps {
 		return fmt.Errorf("charging.min_amps (%d) > charging.max_amps (%d)",
 			c.Charging.MinAmps, c.Charging.MaxAmps)
+	}
+	if c.Charging.Phases != 1 && c.Charging.Phases != 3 {
+		return fmt.Errorf("charging.phases must be 1 or 3, got %d", c.Charging.Phases)
+	}
+	if c.Charging.Voltage <= 0 {
+		return fmt.Errorf("charging.voltage must be > 0, got %d", c.Charging.Voltage)
 	}
 	if c.Tariff.GridPricePerKWh < 0 || c.Tariff.ExportPricePerKWh < 0 {
 		return fmt.Errorf("tariff prices must be >= 0, got grid %f export %f",

@@ -24,7 +24,6 @@ import (
 
 const (
 	controllerPollInterval = 10 * time.Second
-	gridVoltage            = 230.0
 )
 
 type CSMS struct {
@@ -140,7 +139,7 @@ func New(cfg config.Config) (*CSMS, error) {
 
 	commander := ocpp.NewCommander(server.CentralSystem(), sessionRepo, logger)
 
-	calc := smartcharging.NewCalculator(cfg.Charging.MinAmps, cfg.Charging.MaxAmps, gridVoltage, 1)
+	calc := smartcharging.NewCalculator(cfg.Charging.MinAmps, cfg.Charging.MaxAmps, float64(cfg.Charging.Voltage), cfg.Charging.Phases)
 
 	staleTimeout := time.Duration(cfg.MQTT.DisconnectThresholdSec) * time.Second
 	if staleTimeout <= 0 {

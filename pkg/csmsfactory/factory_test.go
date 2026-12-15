@@ -41,6 +41,8 @@ func TestNew_AppliesDefaultsBeforeConnection(t *testing.T) {
 	if err != nil {
 		assert.NotContains(t, err.Error(), "min_amps")
 		assert.NotContains(t, err.Error(), "max_amps")
+		assert.NotContains(t, err.Error(), "phases")
+		assert.NotContains(t, err.Error(), "voltage")
 	}
 }
 
@@ -86,4 +88,12 @@ func TestNew_UnsetTariffFallsBackToDefaults(t *testing.T) {
 	if got.Currency != "THB" {
 		t.Errorf("Savings().Currency = %q, want THB (factory must not drop the tariff)", got.Currency)
 	}
+}
+
+func TestNew_RejectsInvalidPhases(t *testing.T) {
+	_, err := New(Config{
+		Charging: config.ChargingConfig{MinAmps: 6, MaxAmps: 32, Phases: 2},
+	})
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "charging.phases")
 }

@@ -56,7 +56,8 @@ func (c *Calculator) Compute(chargerID string, sample MeterSample) ChargingProfi
 		availableW = 0
 	}
 
-	idealAmps := int(math.Floor(availableW / c.gridVolt))
+	// An OCPP amp limit applies to each phase, so watts per amp scale with the phase count.
+	idealAmps := int(math.Floor(availableW / (c.gridVolt * float64(c.phases))))
 
 	c.mu.Lock()
 	defer c.mu.Unlock()

@@ -1,6 +1,11 @@
 package config
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 func TestDefaultsWhenNoFile(t *testing.T) {
 	cfg, err := Load("/nonexistent/config.yaml")
@@ -390,5 +395,70 @@ func TestWebUIEnvBool(t *testing.T) {
 				t.Errorf("Enabled = %v, want %v (env %q)", cfg.WebUI.Enabled, tt.wantEn, tt.val)
 			}
 		})
+	}
+}
+
+func TestChargingDefaults_PhasesVoltage(t *testing.T) {
+	cfg, err := Load("/nonexistent/config.yaml")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Charging.Phases != 1 {
+		t.Errorf("Phases = %d, want 1", cfg.Charging.Phases)
+	}
+	if cfg.Charging.Voltage != 230 {
+		t.Errorf("Voltage = %d, want 230", cfg.Charging.Voltage)
+	}
+}
+
+func TestChargingYAML_PhasesVoltage(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	yaml := "charging:\n  phases: 3\n  voltage: 240\n"
+	if err := os.WriteFile(path, []byte(yaml), 0644); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Charging.Phases != 3 {
+		t.Errorf("Phases = %d, want 3 (yaml)", cfg.Charging.Phases)
+	}
+	if cfg.Charging.Voltage != 240 {
+		t.Errorf("Voltage = %d, want 240 (yaml)", cfg.Charging.Voltage)
+	}
+}
+
+func TestValidation_Phases(t *testing.T) {
+	for _, phases := range []int{1, 3} {
+		cfg := defaultConfig()
+		cfg.Charging.Phases = phases
+		if err := cfg.validate(); err != nil {
+			t.Errorf("validate should accept phases %d, got %v", phases, err)
+		}
+	}
+	for _, phases := range []int{0, 2} {
+		cfg := defaultConfig()
+		cfg.Charging.Phases = phases
+		err := cfg.validate()
+		if err == nil {
+			t.Errorf("validate should fail for phases %d", phases)
+		} else if !strings.Contains(err.Error(), "charging.phases") {
+			t.Errorf("error %q should name charging.phases", err)
+		}
+	}
+}
+
+func TestValidation_Voltage(t *testing.T) {
+	for _, voltage := range []int{0, -230} {
+		cfg := defaultConfig()
+		cfg.Charging.Voltage = voltage
+		err := cfg.validate()
+		if err == nil {
+			t.Errorf("validate should fail for voltage %d", voltage)
+		} else if !strings.Contains(err.Error(), "charging.voltage") {
+			t.Errorf("error %q should name charging.voltage", err)
+		}
 	}
 }

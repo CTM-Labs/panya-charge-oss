@@ -72,6 +72,18 @@ func New(cfg Config) (csms.Facade, error) {
 	if charging.MaxAmps == 0 {
 		charging.MaxAmps = 32
 	}
+	if charging.Phases == 0 {
+		charging.Phases = 1
+	}
+	if charging.Voltage == 0 {
+		charging.Voltage = 230
+	}
+	if charging.Phases != 1 && charging.Phases != 3 {
+		return nil, fmt.Errorf("charging.phases must be 1 or 3, got %d", charging.Phases)
+	}
+	if charging.Voltage <= 0 {
+		return nil, fmt.Errorf("charging.voltage must be > 0, got %d", charging.Voltage)
+	}
 
 	internalCfg := config.Config{
 		Server: config.ServerConfig{
@@ -93,6 +105,5 @@ func New(cfg Config) (csms.Facade, error) {
 		Energy:   cfg.Energy,
 		Tariff:   cfg.Tariff,
 	}
-
 	return internalcsms.New(internalCfg)
 }
