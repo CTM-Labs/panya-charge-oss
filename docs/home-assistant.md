@@ -1,19 +1,19 @@
 # Home Assistant Integration Guide
 
 This guide walks through connecting an OCPP 1.6-J compatible EV charger to
-Home Assistant via the `panya-charge-oss` add-on.
+Home Assistant via the `panya-charge-oss` app.
 
 ## Architecture
 
 ```
-Charger ──OCPP 1.6-J WebSocket──→ Panya Charge OSS add-on ──MQTT──→ Home Assistant
+Charger ──OCPP 1.6-J WebSocket──→ Panya Charge OSS app ──MQTT──→ Home Assistant
                                           ↑                            
                                Supervisor API (entity polling)
                                           ↓
                               Grid/Solar/Consumption sensors
 ```
 
-The add-on acts as a CSMS (Central System Management System). It speaks OCPP
+The app acts as a CSMS (Central System Management System). It speaks OCPP
 to the charger and MQTT to Home Assistant. Charger entities are discovered
 automatically via MQTT Discovery. Energy sensors are read directly via the
 Supervisor API — no bridge automations needed.
@@ -25,22 +25,22 @@ Supervisor API — no bridge automations needed.
 | Requirement | Details |
 |-------------|---------|
 | Home Assistant | 2024.x or newer (MQTT Discovery support) |
-| MQTT Broker | Mosquitto broker add-on (recommended) or external broker |
+| MQTT Broker | Mosquitto broker app (recommended) or external broker |
 | OCPP 1.6-J Charger | Target: ABB Terra AC (owner-tested on one real charger at home; also simulator/automated tests). Other chargers unverified — please share results in [GitHub issues](https://github.com/CTM-Labs/panya-charge-oss/issues) |
 | Network | Charger must reach HA on port 8887 (TCP) |
 
-### 1. Install the Add-on
+### 1. Install the App
 
 See the **[Install Guide](add-on-install.md)** for step-by-step installation.
 
 Quick version:
-1. **Settings → Add-ons → Add-on Store → ⋮ → Repositories**
+1. **Settings → Apps → Install app → Menu → Repositories**
 2. Add: `https://github.com/CTM-Labs/panya-charge-oss`
 3. Install **Panya Charge OSS**
 4. Set charging parameters and energy entity IDs in the Configuration tab
-5. Start the add-on
+5. Start the app
 
-The add-on auto-discovers the MQTT broker via the Supervisor API — no manual broker config needed.
+The app auto-discovers the MQTT broker via the Supervisor API — no manual broker config needed.
 
 ### 2. Point Your Charger at the CSMS
 
@@ -61,7 +61,7 @@ For the **ABB Terra AC** specifically:
 
 ### 3. Verify the Charger Connected
 
-Check the add-on logs (Configuration tab → Log). You should see:
+Check the app logs (Configuration tab → Log). You should see:
 
 ```
 INFO boot notification charger_id=ABB-001243 model=Terra-AC firmware=1.8.32
@@ -70,7 +70,7 @@ INFO mqtt discovery published charger_id=ABB-001243
 
 ### 4. Verify Entities in Home Assistant
 
-Once `BootNotification` fires, the add-on publishes MQTT Discovery payloads.
+Once `BootNotification` fires, the app publishes MQTT Discovery payloads.
 Home Assistant picks these up within a few seconds.
 
 1. Go to **Settings → Devices & Services → MQTT**
@@ -135,13 +135,13 @@ This gives you per-charger energy usage alongside your home's overall consumptio
 
 ## Smart Charging Setup
 
-`panya-charge-oss` adjusts charging current based on power surplus. The add-on
+`panya-charge-oss` adjusts charging current based on power surplus. The app
 reads energy entities directly via the Supervisor API every 10 seconds — no
 MQTT bridge automations needed.
 
 ### Configuration
 
-In the add-on Configuration tab, set these fields:
+In the app Configuration tab, set these fields:
 
 | Field | What to enter |
 |-------|---------------|
@@ -188,7 +188,7 @@ See the [Enphase Envoy Integration Guide](enphase-integration.md) for a detailed
 
 The solar gate stops charging when solar production drops below a threshold,
 and resumes when production recovers. Set the threshold in watts with the
-`solar_threshold_w` add-on option, or at runtime with the **Solar Threshold**
+`solar_threshold_w` app option, or at runtime with the **Solar Threshold**
 number entity on any charger. A value of `0` disables the gate: charging is
 then allowed regardless of solar production.
 

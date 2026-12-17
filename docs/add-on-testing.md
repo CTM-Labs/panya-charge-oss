@@ -65,7 +65,7 @@ Validates the Dockerfile build and status page without HA Supervisor. Fastest wa
 
 ## Samba Share (Recommended)
 
-Mounts your local `ha-addon/` folder into a HAOS VM so the add-on appears in HA's Add-on Store without pushing to GitHub. Best inner loop for iterative development.
+Mounts your local `ha-addon/` folder into a HAOS VM so the app appears in HA's app store without pushing to GitHub. Best inner loop for iterative development.
 
 ### Prerequisites
 
@@ -75,9 +75,9 @@ Mounts your local `ha-addon/` folder into a HAOS VM so the add-on appears in HA'
 
 ### One-Time Setup
 
-1. In HAOS, install the Samba share add-on:
+1. In HAOS, install the Samba share app:
 
-   - Settings → Add-ons → Add-on Store → search "Samba share" → Install → Start
+   - Settings → Apps → Install app → search "Samba share" → Install → Start
    - Note the username (your HA account) and password
 
 2. On your machine, mount HA's addons folder:
@@ -106,10 +106,10 @@ Mounts your local `ha-addon/` folder into a HAOS VM so the add-on appears in HA'
      /Volumes/ha-addons/panya-charge-oss
    ```
 
-4. In HAOS, refresh the Add-on Store:
+4. In HAOS, refresh the app store:
 
-   - Settings → Add-ons → Add-on Store → ⋮ → **Check for updates**
-   - "Panya Charge OSS" appears under **Local add-ons**
+   - Settings → Apps → Install app → Menu → **Check for updates**
+   - "Panya Charge OSS" appears under **Local apps**
 
 5. Install, configure MQTT + charging params in the schema form, start.
 
@@ -171,7 +171,7 @@ Pushes a git tag to trigger the GitHub Actions multi-arch build. The image lands
 
 3. In HAOS, add the repository (if not already added):
 
-   - Settings → Add-ons → Add-on Store → ⋮ → Repositories
+   - Settings → Apps → Install app → Menu → Repositories
    - Add: `https://github.com/CTM-Labs/panya-charge-oss`
 
 4. Find "Panya Charge OSS" → Install → Configure → Start
