@@ -91,7 +91,7 @@ func (dp discoveryPayload) encode() []byte {
 	return data
 }
 
-func buildDiscoveryPayloads(c charger.Charger, baseTopic, gridTopic string, minAmps, maxAmps int) []discoveryPayload {
+func buildDiscoveryPayloads(c charger.Charger, baseTopic, gridTopic string, minAmps, maxAmps int, currency string) []discoveryPayload {
 	nodeID := discoveryNodeID(c.ID)
 	device := haDevice{
 		Identifiers:  []string{nodeID},
@@ -182,6 +182,14 @@ func buildDiscoveryPayloads(c charger.Charger, baseTopic, gridTopic string, minA
 			},
 		},
 		{
+			discoveryTopic("sensor", "session_savings"),
+			haSensorConfig{
+				Name: "Session Savings", StateTopic: topic("session_savings"), UniqueID: nodeID + "-session-savings",
+				Device: device, AvailabilityTopic: availTopic, PayloadAvailable: avail, PayloadNotAvailable: notAvail,
+				DeviceClass: "monetary", StateClass: "total_increasing", UnitOfMeasurement: currency, Icon: "mdi:cash",
+			},
+		},
+		{
 			discoveryTopic("number", "solar_threshold"),
 			haNumberConfig{
 				Name: "Solar Threshold", StateTopic: topic("solar_threshold"), CommandTopic: topic("command/solar_threshold"),
@@ -233,8 +241,14 @@ func buildEnergySensorPayloads(device haDevice, nodeID, availTopic, solarTopic, 
 // charger. Each entity is published to a retained config topic so HA picks it up
 // on HA restart without needing the charger to reconnect.
 func (p *Publisher) PublishDiscovery(c charger.Charger, minAmps, maxAmps int) {
+	currency := "THB"
+	if p.currency != nil {
+		if cur := p.currency(); cur != "" {
+			currency = cur
+		}
+	}
 	gridTopic := p.baseTopic + "/" + p.topics["grid_power"]
-	payloads := buildDiscoveryPayloads(c, p.baseTopic, gridTopic, minAmps, maxAmps)
+	payloads := buildDiscoveryPayloads(c, p.baseTopic, gridTopic, minAmps, maxAmps, currency)
 
 	nodeID := discoveryNodeID(c.ID)
 	availTopic := fmt.Sprintf("%s/charge/%s/online", p.baseTopic, c.ID)
@@ -307,7 +321,31 @@ func (p *Publisher) PublishGlobalDiscovery() {
 
 	topic := fmt.Sprintf("homeassistant/switch/%s/smart_charging/config", nodeID)
 	p.client.Publish(topic, 1, true, discoveryPayload{payload: payload}.encode())
+
+	monthly := haSensorConfig{
+		Name:       "Monthly Savings",
+		StateTopic: fmt.Sprintf("%s/savings/month", p.baseTopic),
+		UniqueID:   nodeID + "-monthly-savings",
+		Device:     device,
+		DeviceClass: "monetary", StateClass: "total_increasing",
+		UnitOfMeasurement: p.currentCurrency(),
+		Icon:              "mdi:cash",
+	}
+	monthlyTopic := fmt.Sprintf("homeassistant/sensor/%s/monthly_savings/config", nodeID)
+	p.client.Publish(monthlyTopic, 1, true, discoveryPayload{payload: monthly}.encode())
+
 	p.logger.Info("published global HA discovery", "entity", "switch.smart_charging")
+}
+
+// currentCurrency returns the tariff currency code, defaulting to THB when no
+// currency getter is wired.
+func (p *Publisher) currentCurrency() string {
+	if p.currency != nil {
+		if cur := p.currency(); cur != "" {
+			return cur
+		}
+	}
+	return "THB"
 }
 
 // sanitizeID replaces characters that are invalid in MQTT topics or HA entity IDs.

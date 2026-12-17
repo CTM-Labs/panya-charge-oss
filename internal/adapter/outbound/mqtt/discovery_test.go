@@ -53,7 +53,7 @@ func (c *fakeClient) Publish(topic string, _ byte, retained bool, payload interf
 
 func buildTestPayloads(t *testing.T, c charger.Charger) []discoveryPayload {
 	t.Helper()
-	return buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32)
+	return buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, "THB")
 }
 
 func TestDiscoveryPayloadCount(t *testing.T) {
@@ -64,14 +64,14 @@ func TestDiscoveryPayloadCount(t *testing.T) {
 	for _, dp := range payloads {
 		components[dp.topic] = true
 	}
-	if len(components) != 9 {
-		t.Errorf("expected 9 unique topics, got %d", len(components))
+	if len(components) != 10 {
+		t.Errorf("expected 10 unique topics, got %d", len(components))
 	}
 }
 
 func TestDiscoveryTopics(t *testing.T) {
 	c := charger.Charger{ID: "EVSE-01", Vendor: "ABB", Model: "Terra AC"}
-	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32)
+	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, "THB")
 
 	expected := []string{
 		"homeassistant/sensor/panya-charge-evse-01/status/config",
@@ -162,6 +162,7 @@ func TestDiscoveryUniqueIDs(t *testing.T) {
 		"homeassistant/switch/panya-charge-abb-001/charging/config":        "panya-charge-abb-001-charging",
 		"homeassistant/select/panya-charge-abb-001/charging_mode/config":   "panya-charge-abb-001-charging-mode",
 		"homeassistant/number/panya-charge-abb-001/solar_threshold/config": "panya-charge-abb-001-solar-threshold",
+		"homeassistant/sensor/panya-charge-abb-001/session_savings/config": "panya-charge-abb-001-session-savings",
 	}
 
 	for _, dp := range payloads {
@@ -180,7 +181,7 @@ func TestDiscoveryUniqueIDs(t *testing.T) {
 
 func TestDiscoverySensorFields(t *testing.T) {
 	c := charger.Charger{ID: "ABB-001", Vendor: "ABB", Model: "Terra AC"}
-	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32)
+	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, "THB")
 
 	var powerCfg haSensorConfig
 	found := false
@@ -211,7 +212,7 @@ func TestDiscoverySensorFields(t *testing.T) {
 
 func TestDiscoveryEnergyFields(t *testing.T) {
 	c := charger.Charger{ID: "ABB-001"}
-	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32)
+	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, "THB")
 
 	var energyCfg haSensorConfig
 	for _, dp := range payloads {
@@ -231,7 +232,7 @@ func TestDiscoveryEnergyFields(t *testing.T) {
 
 func TestDiscoveryNumberFields(t *testing.T) {
 	c := charger.Charger{ID: "ABB-001"}
-	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32)
+	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, "THB")
 
 	var numCfg haNumberConfig
 	for _, dp := range payloads {
@@ -263,7 +264,7 @@ func TestDiscoveryNumberFields(t *testing.T) {
 
 func TestDiscoverySwitchFields(t *testing.T) {
 	c := charger.Charger{ID: "ABB-001"}
-	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32)
+	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, "THB")
 
 	var swCfg haSwitchConfig
 	for _, dp := range payloads {
@@ -292,7 +293,7 @@ func TestDiscoverySwitchFields(t *testing.T) {
 
 func TestDiscoveryAvailability(t *testing.T) {
 	c := charger.Charger{ID: "ABB-001"}
-	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32)
+	payloads := buildDiscoveryPayloads(c, "panya", "panya/grid/power", 6, 32, "THB")
 
 	for _, dp := range payloads {
 		var cfg map[string]any
@@ -316,7 +317,7 @@ func TestDiscoveryAvailability(t *testing.T) {
 
 func TestDiscoveryGridPowerTopic(t *testing.T) {
 	c := charger.Charger{ID: "ABB-001"}
-	payloads := buildDiscoveryPayloads(c, "panya", "custom/grid/topic", 6, 32)
+	payloads := buildDiscoveryPayloads(c, "panya", "custom/grid/topic", 6, 32, "THB")
 
 	var gridCfg haSensorConfig
 	for _, dp := range payloads {

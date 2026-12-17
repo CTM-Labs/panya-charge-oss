@@ -59,6 +59,10 @@ Smart charging activates when grid power goes negative (surplus). If no entity I
 
 The solar gate adds an on/off rule on top: charging stops while solar production stays below `solar_threshold_w` (default `0`, gate disabled). Set it in the app Configuration tab or on the **Solar Threshold** entity in HA. The threshold is one shared value for all chargers. See **[Home Assistant Guide](docs/home-assistant.md)**.
 
+## Savings
+
+Panya estimates the money your solar charging saves, published as HA sensors: **Session Savings** per charger and **Monthly Savings** on the global device, in your tariff currency (configure `tariff_grid_price` / `tariff_export_price` / `tariff_currency` in the add-on Configuration tab). Energy is attributed to solar while grid power is at or below zero and the grid reading is fresh; everything else counts as grid. Savings per kWh = grid price − export price. Values are kept in memory: they reset on restart, and month totals reset each calendar month.
+
 ## For Developers
 
 To embed the CSMS in your own Go application, see

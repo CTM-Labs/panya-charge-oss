@@ -24,6 +24,7 @@ func (f *fakeFacade) SetLogLevel(level string) error             { return nil }
 func (f *fakeFacade) HasActiveSession() ([]string, bool)         { return nil, false }
 func (f *fakeFacade) MQTTStatus() (bool, string)                 { return false, "" }
 func (f *fakeFacade) ChargingState() csms.ChargingState          { return csms.ChargingState{} }
+func (f *fakeFacade) Savings() csms.SavingsInfo                  { return csms.SavingsInfo{} }
 
 // TestRebuild_BuildFailsKeepsOldFacadeRunning reproduces issue #25 bug 3:
 // a failed rebuild must not stop the running CSMS. The new facade is built

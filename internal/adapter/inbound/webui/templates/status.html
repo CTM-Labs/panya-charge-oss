@@ -96,6 +96,21 @@
         </div>
 
         <div class="section">
+            <div class="section-name">Savings</div>
+            <div class="charging-rows">
+                <div class="charging-row">
+                    <span class="charging-label">This session</span>
+                    <span>{{ formatMoney .Savings.SessionSavings .Savings.Currency }} ({{ formatKWh .Savings.SessionSolarKWh }} solar · {{ formatKWh .Savings.SessionGridKWh }} grid)</span>
+                </div>
+                <div class="charging-row">
+                    <span class="charging-label">This month</span>
+                    <span>{{ formatMoney .Savings.MonthSavings .Savings.Currency }} ({{ formatKWh .Savings.MonthSolarKWh }} solar · {{ formatKWh .Savings.MonthGridKWh }} grid)</span>
+                </div>
+            </div>
+            <div class="helper">Estimated money saved by solar charging. Values reset on restart; month totals reset each calendar month.</div>
+        </div>
+
+        <div class="section">
             <div class="section-name">Energy Sources</div>
             {{ if or .EntityIDs.GridEntityID .EntityIDs.SolarEntityID .EntityIDs.ConsumptionEntityID }}
             <div class="topic-row">

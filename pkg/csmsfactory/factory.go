@@ -13,6 +13,7 @@ type Config struct {
 	MQTT     MQTTConfig
 	Charging ChargingConfig
 	Energy   config.EnergyConfig
+	Tariff   config.TariffConfig
 }
 
 type ServerConfig struct {
@@ -103,6 +104,7 @@ func New(cfg Config) (csms.Facade, error) {
 			DefaultAmps:          cfg.Charging.DefaultAmps,
 		},
 		Energy: cfg.Energy,
+		Tariff: cfg.Tariff,
 	}
 
 	return internalcsms.New(internalCfg)

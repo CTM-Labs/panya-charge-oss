@@ -19,6 +19,14 @@ type Config struct {
 	Charging ChargingConfig `yaml:"charging"`
 	WebUI    WebUIConfig    `yaml:"webui"`
 	Energy   EnergyConfig   `yaml:"energy"`
+	Tariff   TariffConfig   `yaml:"tariff"`
+}
+
+// TariffConfig holds electricity prices used to estimate money savings.
+type TariffConfig struct {
+	GridPricePerKWh   float64 `yaml:"grid_price_per_kwh"`
+	ExportPricePerKWh float64 `yaml:"export_price_per_kwh"`
+	Currency          string  `yaml:"currency"`
 }
 
 type EnergyConfig struct {
@@ -131,6 +139,11 @@ func defaultConfig() *Config {
 			ContactorCooldownSec: 180,
 			DefaultAmps:          6,
 		},
+		Tariff: TariffConfig{
+			GridPricePerKWh:   4.20, // MEA residential retail rate (THB/kWh)
+			ExportPricePerKWh: 2.20, // MEA solar buyback rate (THB/kWh)
+			Currency:          "THB",
+		},
 	}
 }
 
@@ -149,6 +162,7 @@ func applyEnvOverrides(cfg *Config) {
 		"PANYA_ENERGY_HASS_SOLAR_ENTITY_ID":      &cfg.Energy.HASS.SolarEntityID,
 		"PANYA_ENERGY_HASS_CONSUMPTION_ENTITY_ID": &cfg.Energy.HASS.ConsumptionEntityID,
 		"PANYA_HASS_TOKEN":                       &cfg.Energy.HASS.Token,
+		"PANYA_TARIFF_CURRENCY":                  &cfg.Tariff.Currency,
 	}
 	for env, ptr := range strOverrides {
 		if val := os.Getenv(env); val != "" {
@@ -169,6 +183,18 @@ func applyEnvOverrides(cfg *Config) {
 		if val := os.Getenv(env); val != "" {
 			if n, err := strconv.Atoi(val); err == nil {
 				*ptr = n
+			}
+		}
+	}
+
+	floatOverrides := map[string]*float64{
+		"PANYA_TARIFF_GRID_PRICE_PER_KWH":   &cfg.Tariff.GridPricePerKWh,
+		"PANYA_TARIFF_EXPORT_PRICE_PER_KWH": &cfg.Tariff.ExportPricePerKWh,
+	}
+	for env, ptr := range floatOverrides {
+		if val := os.Getenv(env); val != "" {
+			if f, err := strconv.ParseFloat(val, 64); err == nil {
+				*ptr = f
 			}
 		}
 	}
@@ -213,6 +239,13 @@ func (c *Config) validate() error {
 	if c.Charging.MinAmps > c.Charging.MaxAmps {
 		return fmt.Errorf("charging.min_amps (%d) > charging.max_amps (%d)",
 			c.Charging.MinAmps, c.Charging.MaxAmps)
+	}
+	if c.Tariff.GridPricePerKWh < 0 || c.Tariff.ExportPricePerKWh < 0 {
+		return fmt.Errorf("tariff prices must be >= 0, got grid %f export %f",
+			c.Tariff.GridPricePerKWh, c.Tariff.ExportPricePerKWh)
+	}
+	if c.Tariff.Currency == "" {
+		return fmt.Errorf("tariff.currency must not be empty")
 	}
 	if c.WebUI.Enabled {
 		if c.WebUI.Listen == "" {
