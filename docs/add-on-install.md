@@ -1,7 +1,7 @@
-# Installing as a Home Assistant Add-on
+# Installing as a Home Assistant App
 
 Connect any OCPP 1.6-J compatible EV charger to Home Assistant using the
-Panya Charge OSS add-on. It bridges the charger's OCPP WebSocket into MQTT
+Panya Charge OSS app. It bridges the charger's OCPP WebSocket into MQTT
 topics that Home Assistant discovers automatically, no custom components,
 no HACS repositories.
 
@@ -20,52 +20,55 @@ no HACS repositories.
 
 If you don't already have MQTT set up:
 
-1. Go to **Settings → Add-ons → Add-on Store**
+1. Go to **Settings → Apps → Install app**
 2. Install **Mosquitto broker**, start it, and enable **Start on boot**
 3. Go to **Settings → Devices & Services → Add Integration → MQTT**
-4. Enter your HA login credentials (the Mosquitto add-on uses HA authentication)
+4. Enter your HA login credentials (the Mosquitto app uses HA authentication)
 5. Verify the connection shows no errors
 
 ---
 
 ## Adding the Repository
 
-1. In Home Assistant, go to **Settings → Add-ons → Add-on Store**
-2. Click the **⋮** (three dots) menu in the top-right corner
-3. Select **Repositories**
-4. Paste the repository URL and click **Add**:
+[![Add app repository to My Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FCTM-Labs%2Fpanya-charge-oss)
+
+Or add it manually:
+
+1. In Home Assistant, go to **Settings → Apps → Install app**
+2. Open the top-right **Menu** and select **Repositories**
+3. Select **Add**, paste the repository URL, and select **Add**:
 
    ```
    https://github.com/CTM-Labs/panya-charge-oss
    ```
 
-5. The **Panya Charge OSS** add-on will now appear in your store
+4. The **Panya Charge OSS** app will now appear in your app store
 
-> **Migrating from the old repository URL:** If you installed the add-on from `https://github.com/chiabcc/panya-charge-oss`, you do not need to change anything: that URL redirects to `https://github.com/CTM-Labs/panya-charge-oss`, and Home Assistant keeps receiving updates through the redirect.
+> **Migrating from the old repository URL:** If you installed the app from `https://github.com/chiabcc/panya-charge-oss`, you do not need to change anything: that URL redirects to `https://github.com/CTM-Labs/panya-charge-oss`, and Home Assistant keeps receiving updates through the redirect.
 >
-> To switch to the new URL anyway, do this in order, because Supervisor refuses to remove a repository that has an installed add-on:
+> To switch to the new URL anyway, do this in order, because Supervisor refuses to remove a repository that has an installed app:
 >
-> 1. In **Settings → Add-ons → Panya Charge OSS**, note your configuration values
-> 2. Uninstall the add-on
-> 3. **Settings → Add-ons → Add-on Store → ⋮ → Repositories**, remove `https://github.com/chiabcc/panya-charge-oss`, add `https://github.com/CTM-Labs/panya-charge-oss`
+> 1. In **Settings → Apps → Panya Charge OSS**, note your configuration values
+> 2. Uninstall the app
+> 3. **Settings → Apps → Install app → Menu → Repositories**, remove `https://github.com/chiabcc/panya-charge-oss`, add `https://github.com/CTM-Labs/panya-charge-oss`
 > 4. Install **Panya Charge OSS** from the new repository
 > 5. Re-enter your configuration values
 
 ---
 
-## Installing the Add-on
+## Installing the App
 
-1. Click **Panya Charge OSS** from the add-on store
+1. Click **Panya Charge OSS** from the app store
 2. Click **Install**
 3. Wait for installation to complete
 
-> **Note:** You'll see `services: mqtt: need` in the status area. This is normal. The add-on won't start until MQTT is configured. MQTT must be set up *before* starting the add-on.
+> **Note:** You'll see `services: mqtt: need` in the status area. This is normal. The app won't start until MQTT is configured. MQTT must be set up *before* starting the app.
 
 ---
 
-## Configuring the Add-on
+## Configuring the App
 
-The configuration is split across four groups in the add-on's **Configuration** tab.
+The configuration is split across four groups in the app's **Configuration** tab.
 
 ### MQTT Settings
 
@@ -98,7 +101,7 @@ Set to `debug` when troubleshooting connection issues.
 ### Energy Entity IDs (Smart Charging)
 
 These entity IDs feed power data into the smart charging controller. The
-add-on reads them directly via the Supervisor API every 10 seconds — no
+app reads them directly via the Supervisor API every 10 seconds — no
 MQTT bridge automations needed.
 
 | Field | Description |
@@ -127,7 +130,7 @@ See [Enphase Integration Guide](enphase-integration.md) for sensor setup details
 ### Applying Configuration
 
 After editing, click **Save** at the bottom of the Configuration tab. The
-add-on restarts automatically, which takes approximately 10 seconds.
+app restarts automatically, which takes approximately 10 seconds.
 
 ---
 
@@ -140,7 +143,7 @@ URL:
 ws://<HA-IP>:8887/{ws}
 ```
 
-**Use the Home Assistant host's LAN IP address, not the add-on DNS name
+**Use the Home Assistant host's LAN IP address, not the app DNS name
 (like `core-panya_charge_oss`). Chargers cannot resolve internal DNS names.**
 If you're unsure of the IP, check **Settings → System → Network** in Home
 Assistant.
@@ -156,14 +159,14 @@ For **ABB Terra AC** chargers:
 
 ## Verifying Everything Works
 
-### 1. Start the Add-on
+### 1. Start the App
 
-Click **Start** on the add-on page. You should see `Started` in the status
+Click **Start** on the app page. You should see `Started` in the status
 area within 10 seconds.
 
 ### 2. Watch the Logs
 
-Go to the **Logs** tab in the add-on page. On startup, you should see:
+Go to the **Logs** tab on the app page. On startup, you should see:
 
 ```
 INFO mqtt subscriber connected broker=tcp://<host>:1883
@@ -171,7 +174,7 @@ INFO ocpp server listening port=8887
 INFO csms started
 ```
 
-If you don't see `mqtt subscriber connected`, the add-on can't reach the MQTT
+If you don't see `mqtt subscriber connected`, the app can't reach the MQTT
 broker. Double-check your MQTT integration in Home Assistant.
 
 ### 3. Confirm the Charger Connected
@@ -188,7 +191,7 @@ If nothing appears after 30 seconds:
 
 - Confirm the charger's OCPP URL exactly matches `ws://<HA-IP>:8887/{ws}`
 - Check that port 8887 is reachable from the charger's network
-- Set `log_level` to `debug` and restart the add-on
+- Set `log_level` to `debug` and restart the app
 
 ### 4. Check Home Assistant Entities
 
@@ -204,7 +207,7 @@ See [docs/home-assistant.md](home-assistant.md) for the full entity reference.
 
 ### 5. Open the Status Page
 
-Click **Open Web UI** on the add-on page. The status page loads via HA ingress,
+Click **Open Web UI** on the app page. The status page loads via HA ingress,
 showing:
 
 - **OCPP URL** — the WebSocket address to enter in your charger's settings
@@ -225,7 +228,7 @@ The page auto-refreshes every 10 seconds.
 
 ### Config Save = Restart
 
-Saving configuration restarts the add-on. This creates approximately a 30-second
+Saving configuration restarts the app. This creates approximately a 30-second
 gap where the charger is disconnected. If you're in the middle of a charging
 session, plan your config changes accordingly.
 
@@ -251,7 +254,7 @@ Each charger's data flows under its own ID in the MQTT topics:
 
 ## Troubleshooting
 
-### Add-on won't start
+### App won't start
 
 **Symptom:** Clicking Start does nothing, or logs show `services: mqtt: need`
 
@@ -261,17 +264,17 @@ Each charger's data flows under its own ID in the MQTT topics:
 
 1. Confirm the MQTT integration is configured in Home Assistant (**Settings →
    Devices & Services**. Look for "MQTT" with no red error banner.
-2. Restart the Mosquitto broker add-on if it's not running
-3. Try starting the Panya Charge add-on again
+2. Restart the Mosquitto broker app if it's not running
+3. Try starting the Panya Charge app again
 
 ### Charger can't connect to CSMS
 
-**Symptom:** No `boot notification` in the add-on logs after charging the
+**Symptom:** No `boot notification` in the app logs after changing the
 charger's OCPP URL.
 
 **Checklist:**
 
-- The URL must use the **HA host's LAN IP** (e.g. `192.168.1.100`), not
+- The URL must use the **HA host's LAN IP**, not
   `core-panya_charge_oss` or `homeassistant.local`. Chargers can't resolve
   internal DNS names.
 - The URL must use `ws://` (not `http://` or `wss://` unless you've set up TLS)
@@ -287,13 +290,13 @@ telnet <HA-IP> 8887
 
 ### Configuration changes aren't applying
 
-**Cause:** The add-on needs to restart after saving.
+**Cause:** The app needs to restart after saving.
 
 **Fix:**
 
 1. Make sure you clicked **Save** (not just closing the tab)
 2. Wait ~10 seconds for the restart to complete
-3. Check the Logs tab. The add-on should show fresh startup messages.
+3. Check the Logs tab. The app should show fresh startup messages.
 4. Verify the effective config by checking the log output after restart
 
 ### Entities don't appear in Home Assistant
@@ -331,11 +334,11 @@ This is handled automatically by the CSMS. If you still see rejections:
 ## Migrating from a previous standalone setup
 
 If you were running panya-charge-oss as a standalone binary, migrate your
-`config.yaml` values to the add-on UI fields:
+`config.yaml` values to the app Configuration tab fields:
 
-| config.yaml key | Add-on field |
+| config.yaml key | App field |
 |-----------------|-------------|
-| `server.ocpp_port` | _Fixed at 8887 in add-on; no field_ |
+| `server.ocpp_port` | _Fixed at 8887 in the app; no field_ |
 | `server.log_level` | `log_level` |
 | `server.log_format` | `log_format` |
 | `mqtt.broker` | _Auto-populated from HA Services API; no field_ |
@@ -354,7 +357,7 @@ The `mqtt.broker`, `mqtt.username`, and `mqtt.password` are fetched
 automatically from Home Assistant's Services API. You don't need to enter
 them. The `ocpp_port` is fixed at 8887 and can't be changed.
 
-The add-on's WebUI is disabled by default and not exposed in the add-on
+The app's WebUI is disabled by default and not exposed in the app
 environment. If you were relying on the WebUI, continue using the standalone
 binary or access the charger directly.
 
