@@ -7,30 +7,6 @@ import (
 	"testing"
 )
 
-func validManifestYAML() string {
-	return `name: "Panya Charge OSS"
-version: "0.4.1"
-slug: panya_charge_oss
-description: "Test app"
-arch:
-  - aarch64
-options:
-  message: "hello"
-  count: 1
-  ratio: 0.5
-  enabled: true
-  mode: "info"
-  optional_text: ""
-schema:
-  message: str
-  count: int(0,10)
-  ratio: float(0,)
-  enabled: bool
-  mode: "list(debug|info)"
-  optional_text: "str?"
-`
-}
-
 func TestActualAddOnManifestIsValid(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "..", "ha-addon", "config.yaml"))
 	if err != nil {
