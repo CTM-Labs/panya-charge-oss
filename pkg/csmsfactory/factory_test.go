@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/CTM-Labs/panya-charge-oss/internal/config"
 )
 
 func TestNew_RejectsMinAmpsBelow6(t *testing.T) {
@@ -40,6 +42,39 @@ func TestNew_AppliesDefaultsBeforeConnection(t *testing.T) {
 		assert.NotContains(t, err.Error(), "min_amps")
 		assert.NotContains(t, err.Error(), "max_amps")
 	}
+}
+
+func TestNew_ValidScheduleConfigAccepted(t *testing.T) {
+	_, err := New(Config{
+		Charging: ChargingConfig{
+			Schedule: config.ScheduleConfig{
+				Enabled:  true,
+				Mode:     "offpeak",
+				Start:    "22:00",
+				End:      "06:00",
+				Days:     []string{"mon", "tue"},
+				Timezone: "Asia/Bangkok",
+				Amps:     16,
+			},
+		},
+	})
+	assert.NoError(t, err)
+}
+
+func TestNew_InvalidScheduleConfigRejected(t *testing.T) {
+	_, err := New(Config{
+		Charging: ChargingConfig{
+			Schedule: config.ScheduleConfig{
+				Enabled:  true,
+				Mode:     "offpeak",
+				Start:    "bad",
+				End:      "06:00",
+				Timezone: "Asia/Bangkok",
+			},
+		},
+	})
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "charging.schedule")
 }
 
 func TestNew_UnsetTariffFallsBackToDefaults(t *testing.T) {

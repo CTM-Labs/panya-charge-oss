@@ -58,6 +58,25 @@ func New(cfg config.Config) (*CSMS, error) {
 	logger := buildLogger(levelVar, cfg.Server.LogFormat)
 	cfg.CheckDeprecatedEnergyTopics(logger)
 
+	var schedule *smartcharging.Schedule
+	if cfg.Charging.Schedule.Enabled {
+		s, err := smartcharging.NewSchedule(
+			cfg.Charging.Schedule.Mode,
+			cfg.Charging.Schedule.Start,
+			cfg.Charging.Schedule.End,
+			cfg.Charging.Schedule.Days,
+			cfg.Charging.Schedule.Timezone,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("charging.schedule: %w", err)
+		}
+		schedule = s
+	}
+	scheduleAmps := cfg.Charging.Schedule.Amps
+	if scheduleAmps == 0 {
+		scheduleAmps = cfg.Charging.MaxAmps
+	}
+
 	chargerRepo := ports.NewInMemoryChargerRepository()
 	sessionRepo := ports.NewInMemorySessionRepository()
 	meterRepo := ports.NewInMemoryMeterRepository()
@@ -140,6 +159,7 @@ func New(cfg config.Config) (*CSMS, error) {
 	)
 	controller.SetSolarThreshold(cfg.Charging.SolarThresholdW)
 	controller.SetStopOnLowSurplus(cfg.Charging.LowSurplusAction == "stop")
+	controller.SetSchedule(schedule, scheduleAmps)
 	controller.SetEmitter(emitter)
 	handler.SetOverrideClearer(controller)
 	publisher.SetSolarThresholdGetter(controller.GetSolarThreshold)
