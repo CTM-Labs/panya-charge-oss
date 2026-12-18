@@ -1392,6 +1392,9 @@ func TestController_ScheduleWindowResumesStoppedCharge(t *testing.T) {
 	if _, ok := ctrl.scheduleStopped.Load("CHG-A"); ok {
 		t.Error("CHG-A scheduleStopped marker should be cleared after resume")
 	}
+	if _, ok := ctrl.scheduleStopTx.Load("CHG-A:1"); ok {
+		t.Error("CHG-A:1 scheduleStopTx entry should be cleared after resume")
+	}
 }
 
 func TestController_ScheduleWindowRetriesResumeRefusedByCooldown(t *testing.T) {
@@ -1423,6 +1426,34 @@ func TestController_ScheduleWindowRetriesResumeRefusedByCooldown(t *testing.T) {
 	}
 	if _, ok := ctrl.scheduleStopped.Load("CHG-A"); ok {
 		t.Error("CHG-A scheduleStopped marker should clear after the retried resume succeeds")
+	}
+}
+
+func TestController_ScheduleSolarOffpeakResumesLowSurplusStoppedInsideWindow(t *testing.T) {
+	cmd, cr, sr, grid, _, ctrl := newScheduleCharger(t)
+	ctrl.SetSchedule(mustControllerSchedule(t, "solar_offpeak", "22:00", "06:00", nil, "UTC"), 20)
+	ctrl.SetStopOnLowSurplus(true)
+	outside := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
+	ctrl.now = func() time.Time { return outside }
+	grid.SolarPowerW = 800
+	grid.ConsumptionPowerW = 500
+
+	for i := 0; i < 3; i++ {
+		ctrl.tick(context.Background())
+	}
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Fatalf("RemoteStopCalls after 3 ticks = %d, want 1 (low surplus stop outside window)", len(cmd.RemoteStopCalls))
+	}
+	endGateSession(cr, sr)
+
+	inside := time.Date(2024, 1, 1, 23, 0, 0, 0, time.UTC)
+	ctrl.now = func() time.Time { return inside }
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStartCalls) != 1 {
+		t.Fatalf("RemoteStartCalls = %d, want 1 (resume low-surplus stop inside window)", len(cmd.RemoteStartCalls))
+	}
+	if hasMapPrefix(&ctrl.lowSurplusPaused, "CHG-A") {
+		t.Error("CHG-A low-surplus pause marker should be cleared after resume inside window")
 	}
 }
 

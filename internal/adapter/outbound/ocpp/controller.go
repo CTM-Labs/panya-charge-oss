@@ -297,6 +297,9 @@ func (c *Controller) runScheduleWindow(ctx context.Context, chargers []charger.C
 	for _, ch := range chargers {
 		if !ch.Online {
 			c.scheduleStopped.Delete(ch.ID)
+			c.solarGateStopped.Delete(ch.ID)
+			clearMapPrefix(&c.scheduleStopTx, ch.ID)
+			clearMapPrefix(&c.lowSurplusPaused, ch.ID)
 			continue
 		}
 		if c.IsManualOverride(ch.ID) {
@@ -304,12 +307,15 @@ func (c *Controller) runScheduleWindow(ctx context.Context, chargers []charger.C
 		}
 		_, scheduleMarked := c.scheduleStopped.Load(ch.ID)
 		_, solarMarked := c.solarGateStopped.Load(ch.ID)
-		if scheduleMarked || solarMarked {
+		lowSurplusMarked := hasMapPrefix(&c.lowSurplusPaused, ch.ID)
+		if scheduleMarked || solarMarked || lowSurplusMarked {
 			if c.resumeCharger(ctx, ch) {
 				continue
 			}
 			c.scheduleStopped.Delete(ch.ID)
 			c.solarGateStopped.Delete(ch.ID)
+			c.clearScheduleStopTxEnded(ctx, ch.ID)
+			clearMapPrefix(&c.lowSurplusPaused, ch.ID)
 		}
 		conns, err := c.chargerRepo.ListConnectors(ctx, ch.ID)
 		if err != nil {
@@ -360,7 +366,8 @@ func (c *Controller) runScheduleClosed(ctx context.Context, chargers []charger.C
 	for _, ch := range chargers {
 		if !ch.Online {
 			c.scheduleStopped.Delete(ch.ID)
-			c.clearScheduleStopTx(ch.ID)
+			c.solarGateStopped.Delete(ch.ID)
+			clearMapPrefix(&c.scheduleStopTx, ch.ID)
 			continue
 		}
 		if c.IsManualOverride(ch.ID) {
@@ -401,14 +408,40 @@ func (c *Controller) runScheduleClosed(ctx context.Context, chargers []charger.C
 	}
 }
 
-func (c *Controller) clearScheduleStopTx(chargerID string) {
+func (c *Controller) clearScheduleStopTxEnded(ctx context.Context, chargerID string) {
+	conns, err := c.chargerRepo.ListConnectors(ctx, chargerID)
+	if err != nil {
+		return
+	}
+	for _, conn := range conns {
+		active, _ := c.sessionRepo.GetActiveSession(ctx, chargerID, conn.ConnectorID)
+		if active == nil {
+			c.scheduleStopTx.Delete(fmt.Sprintf("%s:%d", chargerID, conn.ConnectorID))
+		}
+	}
+}
+
+func clearMapPrefix(m *sync.Map, chargerID string) {
 	prefix := chargerID + ":"
-	c.scheduleStopTx.Range(func(key, _ any) bool {
+	m.Range(func(key, _ any) bool {
 		if s, ok := key.(string); ok && strings.HasPrefix(s, prefix) {
-			c.scheduleStopTx.Delete(key)
+			m.Delete(key)
 		}
 		return true
 	})
+}
+
+func hasMapPrefix(m *sync.Map, chargerID string) bool {
+	prefix := chargerID + ":"
+	found := false
+	m.Range(func(key, _ any) bool {
+		if s, ok := key.(string); ok && strings.HasPrefix(s, prefix) {
+			found = true
+			return false
+		}
+		return true
+	})
+	return found
 }
 
 func (c *Controller) runSolarGate(ctx context.Context, chargers []charger.Charger) bool {

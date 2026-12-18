@@ -14,12 +14,12 @@ type fakeFacade struct {
 	stopped bool
 }
 
-func (f *fakeFacade) Start(ctx context.Context) error { return nil }
-func (f *fakeFacade) Stop()                           { f.stopped = true }
+func (f *fakeFacade) Start(ctx context.Context) error                 { return nil }
+func (f *fakeFacade) Stop()                                           { f.stopped = true }
 func (f *fakeFacade) Subscribe(ctx context.Context, buffer int) <-chan csms.Event {
 	return nil
 }
-func (f *fakeFacade) Chargers() []csms.ChargerInfo               { return nil }
+func (f *fakeFacade) Chargers() []csms.ChargerInfo       { return nil }
 func (f *fakeFacade) UpdateCharging(p csms.ChargingParams) error { return nil }
 func (f *fakeFacade) SetLogLevel(level string) error             { return nil }
 func (f *fakeFacade) HasActiveSession() ([]string, bool)         { return nil, false }

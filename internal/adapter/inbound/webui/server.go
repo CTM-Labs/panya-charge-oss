@@ -35,7 +35,7 @@ type Applier interface {
 
 // applyResult is the JSON response returned by POST /api/config.
 type applyResult struct {
-	Action                     string   `json:"action"`
+	Action                     string `json:"action"`
 	FieldsChanged              []string `json:"fields_changed"`
 	RequiresRebuild            bool     `json:"requires_rebuild"`
 	ActiveSession              bool     `json:"active_session"`
@@ -61,13 +61,13 @@ func newConfirmToken() string {
 }
 
 type configFieldVM struct {
-	Name        string
-	Value       string
-	Disabled    bool
-	Secret      bool
-	ApplyClass  string
-	PasswordSet bool
-	TokenSet    bool
+	Name         string
+	Value        string
+	Disabled     bool
+	Secret       bool
+	ApplyClass   string
+	PasswordSet  bool
+	TokenSet     bool
 }
 
 type configSectionVM struct {
@@ -81,12 +81,12 @@ type configFormVM struct {
 }
 
 type resultVM struct {
-	Message                    string
-	FieldsChanged              []string
-	ActiveSession              bool
+	Message                string
+	FieldsChanged          []string
+	ActiveSession          bool
 	ChargerReconfigureRequired bool
-	ConfirmToken               string
-	ResultClass                string
+	ConfirmToken           string
+	ResultClass            string
 }
 
 func templateFuncs() template.FuncMap {
@@ -247,11 +247,11 @@ type configDTO struct {
 }
 
 type fieldDTO struct {
-	Value           any  `json:"value"`
-	OverriddenByEnv bool `json:"overridden_by_env"`
-	Secret          bool `json:"secret"`
-	PasswordSet     bool `json:"password_set,omitempty"`
-	TokenSet        bool `json:"token_set,omitempty"`
+	Value           any    `json:"value"`
+	OverriddenByEnv bool   `json:"overridden_by_env"`
+	Secret          bool   `json:"secret"`
+	PasswordSet     bool   `json:"password_set,omitempty"`
+	TokenSet        bool   `json:"token_set,omitempty"`
 }
 
 func buildConfigDTO(ec *config.EffectiveConfig) *configDTO {
