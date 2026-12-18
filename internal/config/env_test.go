@@ -51,6 +51,17 @@ func TestEnvOverrides_ChargingIntegers(t *testing.T) {
 	})
 }
 
+func TestEnvOverrides_ChargingLowSurplusAction(t *testing.T) {
+	t.Setenv("PANYA_CHARGING_LOW_SURPLUS_ACTION", "stop")
+	cfg, err := Load("/nonexistent/config.yaml")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Charging.LowSurplusAction != "stop" {
+		t.Errorf("LowSurplusAction = %q, want \"stop\" (env override)", cfg.Charging.LowSurplusAction)
+	}
+}
+
 func TestEnvOverrides_Tariff(t *testing.T) {
 	t.Setenv("PANYA_TARIFF_GRID_PRICE_PER_KWH", "5.5")
 	t.Setenv("PANYA_TARIFF_EXPORT_PRICE_PER_KWH", "1.25")

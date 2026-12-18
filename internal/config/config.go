@@ -48,13 +48,11 @@ type ServerConfig struct {
 }
 
 type WebUIConfig struct {
-	Enabled      bool   `yaml:"enabled"`
+	Enabled       bool   `yaml:"enabled"`
 	StatusEnabled bool   `yaml:"status_enabled"`
-	Listen       string `yaml:"listen"`
-	Token        string `yaml:"token"`
+	Listen        string `yaml:"listen"`
+	Token         string `yaml:"token"`
 }
-
-
 
 type MQTTConfig struct {
 	Broker                 string            `yaml:"broker"`
@@ -67,11 +65,12 @@ type MQTTConfig struct {
 }
 
 type ChargingConfig struct {
-	MinAmps              int `yaml:"min_amps"`
-	MaxAmps              int `yaml:"max_amps"`
-	ContactorCooldownSec int `yaml:"contactor_cooldown_sec"`
-	DefaultAmps          int `yaml:"default_amps"`
-	SolarThresholdW      int `yaml:"solar_threshold_w"`
+	MinAmps              int    `yaml:"min_amps"`
+	MaxAmps              int    `yaml:"max_amps"`
+	ContactorCooldownSec int    `yaml:"contactor_cooldown_sec"`
+	DefaultAmps          int    `yaml:"default_amps"`
+	SolarThresholdW      int    `yaml:"solar_threshold_w"`
+	LowSurplusAction     string `yaml:"low_surplus_action"`
 }
 
 // Load reads configuration from the given YAML file path, then overlays
@@ -115,29 +114,30 @@ func defaultConfig() *Config {
 			ClientID:               "panya-charge",
 			BaseTopic:              "panya",
 			DisconnectThresholdSec: 60,
-		Topics: map[string]string{
-			"charge_status":           "charge/status",
-			"charge_power":            "charge/power",
-			"charge_energy":           "charge/energy",
-			"grid_power":              "grid/power",
-			"solar_power":             "",
-			"consumption_power":       "",
-			"command_set_amps":        "charge/command/set_amps",
-			"command_state":           "charge/command/state",
-			"smart_charging_command":  "smart_charging/command",
-		},
+			Topics: map[string]string{
+				"charge_status":          "charge/status",
+				"charge_power":           "charge/power",
+				"charge_energy":          "charge/energy",
+				"grid_power":             "grid/power",
+				"solar_power":            "",
+				"consumption_power":      "",
+				"command_set_amps":       "charge/command/set_amps",
+				"command_state":          "charge/command/state",
+				"smart_charging_command": "smart_charging/command",
+			},
 		},
 		WebUI: WebUIConfig{
-			Enabled:      false,
+			Enabled:       false,
 			StatusEnabled: true,
-			Listen:       "127.0.0.1:8888",
-			Token:        "",
+			Listen:        "127.0.0.1:8888",
+			Token:         "",
 		},
 		Charging: ChargingConfig{
 			MinAmps:              6,
 			MaxAmps:              32,
 			ContactorCooldownSec: 180,
 			DefaultAmps:          6,
+			LowSurplusAction:     "min_amps",
 		},
 		Tariff: TariffConfig{
 			GridPricePerKWh:   4.20, // MEA residential retail rate (THB/kWh)
@@ -149,20 +149,21 @@ func defaultConfig() *Config {
 
 func applyEnvOverrides(cfg *Config) {
 	strOverrides := map[string]*string{
-		"PANYA_MQTT_BROKER":           &cfg.MQTT.Broker,
-		"PANYA_MQTT_CLIENT_ID":        &cfg.MQTT.ClientID,
-		"PANYA_MQTT_USERNAME":         &cfg.MQTT.Username,
-		"PANYA_MQTT_PASSWORD":         &cfg.MQTT.Password,
-		"PANYA_MQTT_BASE_TOPIC":       &cfg.MQTT.BaseTopic,
-		"PANYA_SERVER_LOG_LEVEL":      &cfg.Server.LogLevel,
-		"PANYA_SERVER_LOG_FORMAT":     &cfg.Server.LogFormat,
-		"PANYA_WEBUI_LISTEN":          &cfg.WebUI.Listen,
-		"PANYA_WEBUI_TOKEN":           &cfg.WebUI.Token,
-		"PANYA_ENERGY_HASS_GRID_ENTITY_ID":       &cfg.Energy.HASS.GridEntityID,
-		"PANYA_ENERGY_HASS_SOLAR_ENTITY_ID":      &cfg.Energy.HASS.SolarEntityID,
+		"PANYA_MQTT_BROKER":                       &cfg.MQTT.Broker,
+		"PANYA_MQTT_CLIENT_ID":                    &cfg.MQTT.ClientID,
+		"PANYA_MQTT_USERNAME":                     &cfg.MQTT.Username,
+		"PANYA_MQTT_PASSWORD":                     &cfg.MQTT.Password,
+		"PANYA_MQTT_BASE_TOPIC":                   &cfg.MQTT.BaseTopic,
+		"PANYA_SERVER_LOG_LEVEL":                  &cfg.Server.LogLevel,
+		"PANYA_SERVER_LOG_FORMAT":                 &cfg.Server.LogFormat,
+		"PANYA_WEBUI_LISTEN":                      &cfg.WebUI.Listen,
+		"PANYA_WEBUI_TOKEN":                       &cfg.WebUI.Token,
+		"PANYA_CHARGING_LOW_SURPLUS_ACTION":       &cfg.Charging.LowSurplusAction,
+		"PANYA_ENERGY_HASS_GRID_ENTITY_ID":        &cfg.Energy.HASS.GridEntityID,
+		"PANYA_ENERGY_HASS_SOLAR_ENTITY_ID":       &cfg.Energy.HASS.SolarEntityID,
 		"PANYA_ENERGY_HASS_CONSUMPTION_ENTITY_ID": &cfg.Energy.HASS.ConsumptionEntityID,
-		"PANYA_HASS_TOKEN":                       &cfg.Energy.HASS.Token,
-		"PANYA_TARIFF_CURRENCY":                  &cfg.Tariff.Currency,
+		"PANYA_HASS_TOKEN":                        &cfg.Energy.HASS.Token,
+		"PANYA_TARIFF_CURRENCY":                   &cfg.Tariff.Currency,
 	}
 	for env, ptr := range strOverrides {
 		if val := os.Getenv(env); val != "" {
@@ -171,13 +172,13 @@ func applyEnvOverrides(cfg *Config) {
 	}
 
 	intOverrides := map[string]*int{
-		"PANYA_SERVER_OCPP_PORT":              &cfg.Server.OCPPPort,
-		"PANYA_CHARGING_MIN_AMPS":             &cfg.Charging.MinAmps,
-		"PANYA_CHARGING_MAX_AMPS":             &cfg.Charging.MaxAmps,
-		"PANYA_CHARGING_DEFAULT_AMPS":         &cfg.Charging.DefaultAmps,
+		"PANYA_SERVER_OCPP_PORT":                &cfg.Server.OCPPPort,
+		"PANYA_CHARGING_MIN_AMPS":               &cfg.Charging.MinAmps,
+		"PANYA_CHARGING_MAX_AMPS":               &cfg.Charging.MaxAmps,
+		"PANYA_CHARGING_DEFAULT_AMPS":           &cfg.Charging.DefaultAmps,
 		"PANYA_CHARGING_CONTACTOR_COOLDOWN_SEC": &cfg.Charging.ContactorCooldownSec,
-		"PANYA_CHARGING_SOLAR_THRESHOLD_W":     &cfg.Charging.SolarThresholdW,
-		"PANYA_MQTT_DISCONNECT_THRESHOLD_SEC": &cfg.MQTT.DisconnectThresholdSec,
+		"PANYA_CHARGING_SOLAR_THRESHOLD_W":      &cfg.Charging.SolarThresholdW,
+		"PANYA_MQTT_DISCONNECT_THRESHOLD_SEC":   &cfg.MQTT.DisconnectThresholdSec,
 	}
 	for env, ptr := range intOverrides {
 		if val := os.Getenv(env); val != "" {
@@ -200,8 +201,8 @@ func applyEnvOverrides(cfg *Config) {
 	}
 
 	boolOverrides := map[string]*bool{
-		"PANYA_WEBUI_ENABLED":         &cfg.WebUI.Enabled,
-		"PANYA_WEBUI_STATUS_ENABLED":  &cfg.WebUI.StatusEnabled,
+		"PANYA_WEBUI_ENABLED":        &cfg.WebUI.Enabled,
+		"PANYA_WEBUI_STATUS_ENABLED": &cfg.WebUI.StatusEnabled,
 	}
 	for env, ptr := range boolOverrides {
 		if val := os.Getenv(env); val != "" {
@@ -212,8 +213,8 @@ func applyEnvOverrides(cfg *Config) {
 	}
 
 	topicOverrides := map[string]string{
-		"PANYA_MQTT_TOPIC_GRID_POWER":       "grid_power",
-		"PANYA_MQTT_TOPIC_SOLAR_POWER":      "solar_power",
+		"PANYA_MQTT_TOPIC_GRID_POWER":        "grid_power",
+		"PANYA_MQTT_TOPIC_SOLAR_POWER":       "solar_power",
 		"PANYA_MQTT_TOPIC_CONSUMPTION_POWER": "consumption_power",
 	}
 	for env, topicKey := range topicOverrides {
@@ -246,6 +247,11 @@ func (c *Config) validate() error {
 	}
 	if c.Tariff.Currency == "" {
 		return fmt.Errorf("tariff.currency must not be empty")
+	}
+	switch c.Charging.LowSurplusAction {
+	case "min_amps", "stop":
+	default:
+		return fmt.Errorf("charging.low_surplus_action must be 'min_amps' or 'stop', got %q", c.Charging.LowSurplusAction)
 	}
 	if c.WebUI.Enabled {
 		if c.WebUI.Listen == "" {

@@ -2,6 +2,7 @@ package ocpp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -27,6 +28,10 @@ type chargingProfileSender interface {
 const commandTimeout = 15 * time.Second
 
 const defaultContactorCooldown = 180 * time.Second
+
+// errContactorCooldown is wrapped by every error the contactor cooldown
+// returns, so a caller can tell an expected deferral from a refused command.
+var errContactorCooldown = errors.New("contactor protection")
 
 type Commander struct {
 	cs                chargingProfileSender
@@ -61,7 +66,7 @@ func (c *Commander) enforceCooldown(chargerID string) error {
 	last, ok := c.lastStartStop[chargerID]
 	if ok && time.Since(last) < c.contactorCooldown {
 		remaining := c.contactorCooldown - time.Since(last)
-		return fmt.Errorf("contactor protection: %s on cooldown for %s", chargerID, remaining.Round(time.Second))
+		return fmt.Errorf("%w: %s on cooldown for %s", errContactorCooldown, chargerID, remaining.Round(time.Second))
 	}
 	return nil
 }

@@ -2,6 +2,8 @@ package ocpp
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"testing"
@@ -886,4 +888,289 @@ func TestController_SolarGateDebouncesStop(t *testing.T) {
 	if len(cmd.RemoteStopCalls) != 0 {
 		t.Errorf("RemoteStopCalls = %d, want 0 (solar recovered before stop fired)", len(cmd.RemoteStopCalls))
 	}
+}
+
+func TestController_SolarGateRetriesStopRefusedByCooldown(t *testing.T) {
+	cmd, _, _, _, ctrl := newGatedCharger(t)
+	cmd.RemoteStopErr = errors.New("contactor protection: CHG-A on cooldown for 2m50s")
+
+	for i := 0; i < solarGateStopTicks; i++ {
+		ctrl.tick(context.Background())
+	}
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Fatalf("RemoteStopCalls = %d, want 1 refused attempt", len(cmd.RemoteStopCalls))
+	}
+
+	cmd.RemoteStopErr = nil
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStopCalls) != 2 {
+		t.Errorf("RemoteStopCalls = %d, want 2: a stop refused by the contactor cooldown is retried on the next tick", len(cmd.RemoteStopCalls))
+	}
+}
+
+func TestController_SolarGateDoesNotResumeChargeItNeverStopped(t *testing.T) {
+	cmd, _, _, grid, ctrl := newGatedCharger(t)
+	cmd.RemoteStopErr = errors.New("contactor protection: CHG-A on cooldown for 2m50s")
+
+	for i := 0; i < solarGateStopTicks; i++ {
+		ctrl.tick(context.Background())
+	}
+
+	grid.SolarPowerW = 1500
+	for i := 0; i < solarGateStartTicks; i++ {
+		ctrl.tick(context.Background())
+	}
+	if len(cmd.RemoteStartCalls) != 0 {
+		t.Errorf("RemoteStartCalls = %d, want 0: the gate never stopped this charge, so it has nothing to resume", len(cmd.RemoteStartCalls))
+	}
+}
+
+func TestController_SolarGateRetriesResumeRefusedByCooldown(t *testing.T) {
+	cmd, cr, sr, grid, ctrl := newGatedCharger(t)
+
+	for i := 0; i < solarGateStopTicks; i++ {
+		ctrl.tick(context.Background())
+	}
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Fatalf("RemoteStopCalls = %d, want 1: the gate stopped the charge", len(cmd.RemoteStopCalls))
+	}
+
+	endGateSession(cr, sr)
+
+	grid.SolarPowerW = 1500
+	cmd.RemoteStartErr = cooldownRefusal
+	for i := 0; i < solarGateStartTicks; i++ {
+		ctrl.tick(context.Background())
+	}
+	if len(cmd.RemoteStartCalls) != 1 {
+		t.Fatalf("RemoteStartCalls = %d, want 1 refused attempt", len(cmd.RemoteStartCalls))
+	}
+
+	cmd.RemoteStartErr = nil
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStartCalls) != 2 {
+		t.Errorf("RemoteStartCalls = %d, want 2: a restart refused by the contactor cooldown is retried on the next tick", len(cmd.RemoteStartCalls))
+	}
+}
+
+func TestController_SolarGateDoesNotRetryOtherRestartFailures(t *testing.T) {
+	cmd, cr, sr, grid, ctrl := newGatedCharger(t)
+
+	for i := 0; i < solarGateStopTicks; i++ {
+		ctrl.tick(context.Background())
+	}
+	endGateSession(cr, sr)
+
+	grid.SolarPowerW = 1500
+	cmd.RemoteStartErr = errors.New("charger rejected remote start: Rejected")
+	for i := 0; i < solarGateStartTicks+2; i++ {
+		ctrl.tick(context.Background())
+	}
+	if len(cmd.RemoteStartCalls) != 1 {
+		t.Errorf("RemoteStartCalls = %d, want 1: a restart refused for another reason than the cooldown is not retried", len(cmd.RemoteStartCalls))
+	}
+}
+
+func TestController_LowSurplusDefaultClampsToMinAmps(t *testing.T) {
+	cmd, _, _, grid, ctrl := newSurplusCharger(t)
+
+	// 300 W of surplus cannot carry 6 A on 230 V.
+	grid.SolarPowerW = 800
+	grid.ConsumptionPowerW = 500
+	grid.ConsumptionAvail = true
+
+	for i := 0; i < 6; i++ {
+		ctrl.tick(context.Background())
+	}
+
+	if len(cmd.RemoteStopCalls) != 0 {
+		t.Errorf("RemoteStopCalls = %d, want 0 in the default mode", len(cmd.RemoteStopCalls))
+	}
+	if len(cmd.SetChargingProfileCalls) == 0 {
+		t.Fatalf("SetChargingProfileCalls = 0, want a clamp to the minimum")
+	}
+	for _, call := range cmd.SetChargingProfileCalls {
+		if call.LimitAmps != 6 {
+			t.Errorf("SetChargingProfile limit = %d, want 6", call.LimitAmps)
+		}
+	}
+}
+
+func TestController_LowSurplusStopStopsAndRestarts(t *testing.T) {
+	cmd, cr, sr, grid, ctrl := newSurplusCharger(t)
+	ctrl.SetStopOnLowSurplus(true)
+
+	grid.SolarPowerW = 800
+	grid.ConsumptionPowerW = 500
+	grid.ConsumptionAvail = true
+
+	// The calculator's own debounce must elapse before the stop fires.
+	for i := 0; i < 2; i++ {
+		ctrl.tick(context.Background())
+	}
+	if len(cmd.RemoteStopCalls) != 0 {
+		t.Fatalf("RemoteStopCalls = %d after 2 ticks, want 0 (debouncing)", len(cmd.RemoteStopCalls))
+	}
+
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Fatalf("RemoteStopCalls = %d, want 1 once the surplus stayed below the minimum", len(cmd.RemoteStopCalls))
+	}
+	if cmd.RemoteStopCalls[0].TransactionID != 42 {
+		t.Errorf("RemoteStop transaction = %d, want 42", cmd.RemoteStopCalls[0].TransactionID)
+	}
+
+	// The charger confirms the stop.
+	endSurplusSession(cr, sr)
+
+	// No restart while the surplus is still below the minimum.
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStartCalls) != 0 {
+		t.Fatalf("RemoteStartCalls = %d, want 0 while the surplus stays low", len(cmd.RemoteStartCalls))
+	}
+
+	// Surplus returns. The calculator needs its own debounce before it stops
+	// reporting ShouldStop.
+	grid.SolarPowerW = 5000
+	for i := 0; i < 3; i++ {
+		ctrl.tick(context.Background())
+	}
+	if len(cmd.RemoteStartCalls) != 1 {
+		t.Fatalf("RemoteStartCalls = %d, want 1 once the surplus returned", len(cmd.RemoteStartCalls))
+	}
+	if cmd.RemoteStartCalls[0].IDTag != "solar" {
+		t.Errorf("RemoteStart idTag = %q, want \"solar\"", cmd.RemoteStartCalls[0].IDTag)
+	}
+}
+
+func TestController_LowSurplusStopRetriesRefusedStop(t *testing.T) {
+	cmd, _, _, grid, ctrl := newSurplusCharger(t)
+	ctrl.SetStopOnLowSurplus(true)
+	grid.SolarPowerW = 800
+	grid.ConsumptionPowerW = 500
+	grid.ConsumptionAvail = true
+
+	cmd.RemoteStopErr = cooldownRefusal
+	for i := 0; i < 3; i++ {
+		ctrl.tick(context.Background())
+	}
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Fatalf("RemoteStopCalls = %d, want 1 refused attempt", len(cmd.RemoteStopCalls))
+	}
+
+	cmd.RemoteStopErr = nil
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStopCalls) != 2 {
+		t.Errorf("RemoteStopCalls = %d, want 2: a stop refused by the contactor cooldown is retried", len(cmd.RemoteStopCalls))
+	}
+}
+
+func TestController_LowSurplusStopHandsOffConnectorSomeoneElseStarted(t *testing.T) {
+	cmd, cr, sr, grid, ctrl := newSurplusCharger(t)
+	ctrl.SetStopOnLowSurplus(true)
+	grid.SolarPowerW = 800
+	grid.ConsumptionPowerW = 500
+	grid.ConsumptionAvail = true
+
+	for i := 0; i < 3; i++ {
+		ctrl.tick(context.Background())
+	}
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Fatalf("RemoteStopCalls = %d, want 1", len(cmd.RemoteStopCalls))
+	}
+
+	// The stop ends the session, then a different transaction appears: someone
+	// plugged in and started it themselves while the surplus was still low.
+	endSurplusSession(cr, sr)
+	sr.Sessions["sess-2"] = session.Session{
+		ID: "sess-2", TransactionID: 99, ChargerID: "CHG-A", ConnectorID: 1, StartedAt: time.Now(),
+	}
+	cr.Connectors["CHG-A"] = []charger.Connector{
+		{ChargerID: "CHG-A", ConnectorID: 1, Status: charger.StatusCharging},
+	}
+
+	ctrl.tick(context.Background())
+
+	if len(cmd.RemoteStartCalls) != 0 {
+		t.Errorf("RemoteStartCalls = %d, want 0: the controller must not restart a charge it did not stop", len(cmd.RemoteStartCalls))
+	}
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Errorf("RemoteStopCalls = %d, want 1: the new transaction is left alone for this tick", len(cmd.RemoteStopCalls))
+	}
+}
+
+// newSurplusCharger returns a controller with no solar gate, one online
+// charging connector and an active transaction, driven by a surplus the test
+// controls through solar and consumption.
+func newSurplusCharger(t *testing.T) (*mocks.MockChargerCommander, *mocks.MockChargerRepository, *mocks.MockSessionRepository, *mocks.MockEnergySource, *Controller) {
+	t.Helper()
+	cmd := mocks.NewMockChargerCommander()
+	cr := mocks.NewMockChargerRepository()
+	cr.Chargers["CHG-A"] = charger.Charger{ID: "CHG-A", Online: true}
+	cr.Connectors["CHG-A"] = []charger.Connector{
+		{ChargerID: "CHG-A", ConnectorID: 1, Status: charger.StatusCharging},
+	}
+	sr := mocks.NewMockSessionRepository()
+	sr.Sessions["sess-1"] = session.Session{
+		ID: "sess-1", TransactionID: 42, ChargerID: "CHG-A", ConnectorID: 1, StartedAt: time.Now(),
+	}
+	grid := mocks.NewMockEnergySource()
+	grid.Stale = false
+	grid.SolarAvail = true
+	grid.ConsumptionAvail = true
+
+	ctrl := newTestController(t, cmd, cr, grid, mocks.NewMockEventPublisher())
+	ctrl.sessionRepo = sr
+	return cmd, cr, sr, grid, ctrl
+}
+
+// endSurplusSession plays what the charger reports after it accepted a stop.
+func endSurplusSession(cr *mocks.MockChargerRepository, sr *mocks.MockSessionRepository) {
+	ended := time.Now()
+	sess := sr.Sessions["sess-1"]
+	sess.StoppedAt = &ended
+	sr.Sessions["sess-1"] = sess
+	cr.Connectors["CHG-A"] = []charger.Connector{
+		{ChargerID: "CHG-A", ConnectorID: 1, Status: charger.StatusAvailable},
+	}
+}
+
+// cooldownRefusal is the error the commander returns while the contactor
+// cooldown rejects a command.
+var cooldownRefusal = fmt.Errorf("%w: CHG-A on cooldown for 2m50s", errContactorCooldown)
+
+// endGateSession plays what the charger reports after it accepted a stop.
+func endGateSession(cr *mocks.MockChargerRepository, sr *mocks.MockSessionRepository) {
+	ended := time.Now()
+	sess := sr.Sessions["sess-1"]
+	sess.StoppedAt = &ended
+	sr.Sessions["sess-1"] = sess
+	cr.Connectors["CHG-A"] = []charger.Connector{
+		{ChargerID: "CHG-A", ConnectorID: 1, Status: charger.StatusAvailable},
+	}
+}
+
+// newGatedCharger returns a controller whose solar gate (1000 W) is closed on
+// one charger with an active transaction, plus the fixtures that drive it.
+func newGatedCharger(t *testing.T) (*mocks.MockChargerCommander, *mocks.MockChargerRepository, *mocks.MockSessionRepository, *mocks.MockEnergySource, *Controller) {
+	t.Helper()
+	cmd := mocks.NewMockChargerCommander()
+	cr := mocks.NewMockChargerRepository()
+	cr.Chargers["CHG-A"] = charger.Charger{ID: "CHG-A", Online: true}
+	cr.Connectors["CHG-A"] = []charger.Connector{
+		{ChargerID: "CHG-A", ConnectorID: 1, Status: charger.StatusCharging},
+	}
+	sr := mocks.NewMockSessionRepository()
+	sr.Sessions["sess-1"] = session.Session{
+		ID: "sess-1", TransactionID: 42, ChargerID: "CHG-A", ConnectorID: 1, StartedAt: time.Now(),
+	}
+	grid := mocks.NewMockEnergySource()
+	grid.SolarPowerW = 500
+	grid.SolarAvail = true
+	grid.Stale = false
+
+	ctrl := newTestController(t, cmd, cr, grid, mocks.NewMockEventPublisher())
+	ctrl.sessionRepo = sr
+	ctrl.SetSolarThreshold(1000)
+	return cmd, cr, sr, grid, ctrl
 }

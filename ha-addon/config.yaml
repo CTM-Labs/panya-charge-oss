@@ -31,6 +31,7 @@ options:
   contactor_cooldown_sec: 180
   disconnect_threshold_sec: 60
   solar_threshold_w: 0
+  low_surplus_action: min_amps
   tariff_grid_price: 4.2
   tariff_export_price: 2.2
   tariff_currency: "THB"
@@ -51,6 +52,7 @@ schema:
   contactor_cooldown_sec: int(30,600)
   disconnect_threshold_sec: int(10,300)
   solar_threshold_w: int(0,10000)
+  low_surplus_action: list(min_amps|stop)
   tariff_grid_price: "float(0,)"
   tariff_export_price: "float(0,)"
   tariff_currency: str

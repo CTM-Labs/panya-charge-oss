@@ -201,6 +201,42 @@ below the threshold for 3 controller ticks (about 30 seconds) and resumes
 after it stays above for 2 ticks (about 20 seconds). The controller polls
 every 10 seconds.
 
+The gate marks a charger as stopped only after the charger accepted the stop.
+A stop refused by the contactor cooldown is retried on the next tick and
+logged. The gate stops any charge that starts while the gate is closed, and
+it restarts only the charges it stopped.
+
+### Low Surplus Action
+
+When the surplus stays below `min_amps` for 3 controller ticks (about 30
+seconds), the controller clamps the charge to `min_amps`. The
+`low_surplus_action` option decides what happens then:
+
+- `min_amps` (default) keeps the charge running at `min_amps`.
+- `stop` stops the transaction. When the surplus can carry `min_amps` again
+  for 2 ticks (about 20 seconds), the controller starts a new transaction.
+
+The contactor cooldown applies to every stop and restart. A stop or restart
+refused by the cooldown is retried on the next tick and logged. The controller
+polls every 10 seconds. A refused stop is retried on every tick while the
+condition lasts.
+
+Start the charge from Home Assistant in these cases:
+
+- The controller logged a failed restart. Only a restart refused by the
+  cooldown is retried.
+- The vehicle went to sleep after the stop. A restart creates a new
+  transaction, and a sleeping vehicle may not wake up for it.
+- You restarted the add-on. The controller keeps its list of stopped chargers
+  in memory, so the restart forgot them.
+
+With `stop`, use a consumption sensor that excludes the charger's own load.
+If the sensor includes the charger, the surplus drops as the car charges. The
+charge then cycles between stopped and charging whenever the true surplus is
+between `min_amps` and twice `min_amps` in watts. At 230 V and 6 A that is
+1380 W to 2760 W. The cooldown limits the cycle to once per
+`contactor_cooldown_sec`.
+
 ---
 
 ## Vendor-Specific Guides

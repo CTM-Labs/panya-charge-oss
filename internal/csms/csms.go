@@ -139,6 +139,7 @@ func New(cfg config.Config) (*CSMS, error) {
 		logger,
 	)
 	controller.SetSolarThreshold(cfg.Charging.SolarThresholdW)
+	controller.SetStopOnLowSurplus(cfg.Charging.LowSurplusAction == "stop")
 	controller.SetEmitter(emitter)
 	handler.SetOverrideClearer(controller)
 	publisher.SetSolarThresholdGetter(controller.GetSolarThreshold)
