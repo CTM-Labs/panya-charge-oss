@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0](https://github.com/CTM-Labs/panya-charge-oss/compare/v0.4.1...v0.5.0) (2026-12-18)
+
+
+### Features
+
+* **savings:** report estimated money savings per session and month ([#64](https://github.com/CTM-Labs/panya-charge-oss/issues/64)) ([ca0d9db](https://github.com/CTM-Labs/panya-charge-oss/commit/ca0d9dbe892e57cf55bead83ae0e635ed826581d))
+
+
+### Bug Fixes
+
+* **a11y:** raise muted and error text contrast to WCAG AA ([#48](https://github.com/CTM-Labs/panya-charge-oss/issues/48)) ([#55](https://github.com/CTM-Labs/panya-charge-oss/issues/55)) ([d51c532](https://github.com/CTM-Labs/panya-charge-oss/commit/d51c532b1348ae50342a8169d2f7962af178126d))
+* **ha-addon:** correct tariff float schema so add-on stays visible in HA store ([#68](https://github.com/CTM-Labs/panya-charge-oss/issues/68)) ([85589e5](https://github.com/CTM-Labs/panya-charge-oss/commit/85589e5210889b51f920a1e3d412b6675bb4895a))
+* **smart-charging:** configurable solar threshold, synced HA entities, documented solar gate ([#59](https://github.com/CTM-Labs/panya-charge-oss/issues/59)) ([46b898f](https://github.com/CTM-Labs/panya-charge-oss/commit/46b898f744281c85e85d24a5edb05b45f96dfea2))
+* **smart-charging:** make low-surplus stop real and retry cooldown-refused gate commands ([#63](https://github.com/CTM-Labs/panya-charge-oss/issues/63)) ([e8abe2b](https://github.com/CTM-Labs/panya-charge-oss/commit/e8abe2be77c6447238ace944f158f2953eabaa25))
+
+
+### Documentation
+
+* **ocpp:** add OCPP 2.0.1 support evaluation ([#57](https://github.com/CTM-Labs/panya-charge-oss/issues/57)) ([57bab27](https://github.com/CTM-Labs/panya-charge-oss/commit/57bab27b1f7c5dee1fd4cd5b0c125ff6c750fa47))
+* **readme:** link OCPP compatibility reference ([#61](https://github.com/CTM-Labs/panya-charge-oss/issues/61)) ([31987ab](https://github.com/CTM-Labs/panya-charge-oss/commit/31987ab055d52111e3127433dbdcfaaa2c6f29e0))
+* update alpha status and add demo screenshots ([#60](https://github.com/CTM-Labs/panya-charge-oss/issues/60)) ([4fd8afb](https://github.com/CTM-Labs/panya-charge-oss/commit/4fd8afb7d54d27d9b0c82c5663d3fd44905829e8))
+* update HA install path for Apps rename (Refs [#65](https://github.com/CTM-Labs/panya-charge-oss/issues/65)) ([#66](https://github.com/CTM-Labs/panya-charge-oss/issues/66)) ([3c88761](https://github.com/CTM-Labs/panya-charge-oss/commit/3c88761ad3588ecaceea410e32050f901e441337))
+
 ## [0.4.1](https://github.com/CTM-Labs/panya-charge-oss/compare/v0.4.0...v0.4.1) (2026-12-12)
 
 
