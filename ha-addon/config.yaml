@@ -32,6 +32,13 @@ options:
   disconnect_threshold_sec: 60
   solar_threshold_w: 0
   low_surplus_action: min_amps
+  schedule_enabled: false
+  schedule_mode: offpeak
+  schedule_start: "22:00"
+  schedule_end: "06:00"
+  schedule_days: "mon,tue,wed,thu,fri,sat,sun"
+  schedule_timezone: ""
+  schedule_amps: 0
   tariff_grid_price: 4.2
   tariff_export_price: 2.2
   tariff_currency: "THB"
@@ -53,6 +60,13 @@ schema:
   disconnect_threshold_sec: int(10,300)
   solar_threshold_w: int(0,10000)
   low_surplus_action: list(min_amps|stop)
+  schedule_enabled: bool
+  schedule_mode: list(offpeak|solar_offpeak)
+  schedule_start: str
+  schedule_end: str
+  schedule_days: str?
+  schedule_timezone: str?
+  schedule_amps: int(0,32)
   tariff_grid_price: "float(0,)"
   tariff_export_price: "float(0,)"
   tariff_currency: str

@@ -237,6 +237,43 @@ between `min_amps` and twice `min_amps` in watts. At 230 V and 6 A that is
 1380 W to 2760 W. The cooldown limits the cycle to once per
 `contactor_cooldown_sec`.
 
+### Scheduled Charging
+
+Scheduled charging windows add time-of-day rules on top of solar charging.
+Enable them with `schedule_enabled` and set an explicit IANA timezone with
+`schedule_timezone` (for example `Asia/Bangkok`). The timezone is required
+when the schedule is enabled so overnight windows and weekday filters use
+local time rather than UTC.
+
+Set `schedule_start` and `schedule_end` as `HH:MM`. Start is inclusive and end
+is exclusive. If start is later than end the window crosses midnight and is
+anchored to the weekday it starts on. For example `start: "22:00"`,
+`end: "06:00"` with `schedule_days: [mon]` covers Monday 22:00 through
+Tuesday 06:00, including Tuesday's early-morning hours.
+
+`schedule_days` is a comma-separated list of weekday names. Three-letter and
+full names are accepted in any case (`mon`/`Monday` through `sun`/`Sunday`).
+Leave it empty to allow every day.
+
+`schedule_amps` is the current limit applied inside the window. A value of `0`
+uses `max_amps`. Inside the window the controller forces this limit regardless
+of solar production or grid readings.
+
+Two modes are available:
+
+- `offpeak` stops charging outside the window, including transactions started
+  outside the window, and resumes stopped charges inside the window.
+- `solar_offpeak` charges at `schedule_amps` inside the window and leaves
+  charging outside the window to the normal solar surplus, solar gate and
+  low-surplus behaviour. It does not schedule-stop transactions outside the
+  window.
+
+The safety rules still apply. Stale energy data reverts chargers to safe amps
+first, before the schedule runs. The contactor cooldown applies to schedule
+stops and resumes: a stop or resume refused by the cooldown is retried on the
+next tick. Manual overrides skip the charger in both modes, inside and outside
+the window.
+
 ---
 
 ## Vendor-Specific Guides
