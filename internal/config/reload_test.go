@@ -13,7 +13,7 @@ func TestClassify(t *testing.T) {
 		old, new   *Config
 		wantClass  ApplyClass
 		wantFields []string
-		wantWarn    bool
+		wantWarn   bool
 	}{
 		{
 			name:       "zero diff",
@@ -35,9 +35,9 @@ func TestClassify(t *testing.T) {
 				cfg.Server.LogLevel = "debug"
 				return cfg
 			}(),
-			wantClass: ApplyHot,
+			wantClass:  ApplyHot,
 			wantFields: []string{"server.log_level"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "hot: min_amps",
@@ -51,9 +51,9 @@ func TestClassify(t *testing.T) {
 				cfg.Charging.MinAmps = 8
 				return cfg
 			}(),
-			wantClass: ApplyHot,
+			wantClass:  ApplyHot,
 			wantFields: []string{"charging.min_amps"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "hot: max_amps",
@@ -67,9 +67,9 @@ func TestClassify(t *testing.T) {
 				cfg.Charging.MaxAmps = 20
 				return cfg
 			}(),
-			wantClass: ApplyHot,
+			wantClass:  ApplyHot,
 			wantFields: []string{"charging.max_amps"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "hot: contactor_cooldown_sec",
@@ -83,9 +83,9 @@ func TestClassify(t *testing.T) {
 				cfg.Charging.ContactorCooldownSec = 240
 				return cfg
 			}(),
-			wantClass: ApplyHot,
+			wantClass:  ApplyHot,
 			wantFields: []string{"charging.contactor_cooldown_sec"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "hot: default_amps",
@@ -99,9 +99,9 @@ func TestClassify(t *testing.T) {
 				cfg.Charging.DefaultAmps = 8
 				return cfg
 			}(),
-			wantClass: ApplyHot,
+			wantClass:  ApplyHot,
 			wantFields: []string{"charging.default_amps"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "process restart: webui.token",
@@ -115,9 +115,9 @@ func TestClassify(t *testing.T) {
 				cfg.WebUI.Token = "secret-token"
 				return cfg
 			}(),
-			wantClass: ApplyProcessRestart,
+			wantClass:  ApplyProcessRestart,
 			wantFields: []string{"webui.token"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "rebuild: ocpp_port",
@@ -131,9 +131,9 @@ func TestClassify(t *testing.T) {
 				cfg.Server.OCPPPort = 9000
 				return cfg
 			}(),
-			wantClass: ApplyRebuild,
+			wantClass:  ApplyRebuild,
 			wantFields: []string{"server.ocpp_port"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "rebuild: ocpp_path",
@@ -147,9 +147,9 @@ func TestClassify(t *testing.T) {
 				cfg.Server.OCPPPath = "/ws"
 				return cfg
 			}(),
-			wantClass: ApplyRebuild,
+			wantClass:  ApplyRebuild,
 			wantFields: []string{"server.ocpp_path"},
-			wantWarn:  true,
+			wantWarn:   true,
 		},
 		{
 			name: "rebuild: broker",
@@ -163,9 +163,9 @@ func TestClassify(t *testing.T) {
 				cfg.MQTT.Broker = "tcp://broker.local:1883"
 				return cfg
 			}(),
-			wantClass: ApplyRebuild,
+			wantClass:  ApplyRebuild,
 			wantFields: []string{"mqtt.broker"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "rebuild: client_id",
@@ -179,9 +179,9 @@ func TestClassify(t *testing.T) {
 				cfg.MQTT.ClientID = "custom-id"
 				return cfg
 			}(),
-			wantClass: ApplyRebuild,
+			wantClass:  ApplyRebuild,
 			wantFields: []string{"mqtt.client_id"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "rebuild: username",
@@ -195,9 +195,9 @@ func TestClassify(t *testing.T) {
 				cfg.MQTT.Username = "myuser"
 				return cfg
 			}(),
-			wantClass: ApplyRebuild,
+			wantClass:  ApplyRebuild,
 			wantFields: []string{"mqtt.username"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "rebuild: password",
@@ -211,9 +211,9 @@ func TestClassify(t *testing.T) {
 				cfg.MQTT.Password = "supersecret"
 				return cfg
 			}(),
-			wantClass: ApplyRebuild,
+			wantClass:  ApplyRebuild,
 			wantFields: []string{"mqtt.password"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "rebuild: base_topic",
@@ -227,9 +227,9 @@ func TestClassify(t *testing.T) {
 				cfg.MQTT.BaseTopic = "custom"
 				return cfg
 			}(),
-			wantClass: ApplyRebuild,
+			wantClass:  ApplyRebuild,
 			wantFields: []string{"mqtt.base_topic"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "rebuild: log_format",
@@ -243,9 +243,9 @@ func TestClassify(t *testing.T) {
 				cfg.Server.LogFormat = "json"
 				return cfg
 			}(),
-			wantClass: ApplyRebuild,
+			wantClass:  ApplyRebuild,
 			wantFields: []string{"server.log_format"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "rebuild: topics.charge_status",
@@ -258,9 +258,9 @@ func TestClassify(t *testing.T) {
 				cfg.MQTT.Topics["charge_status"] = "custom/charge/status"
 				return cfg
 			}(),
-			wantClass: ApplyRebuild,
+			wantClass:  ApplyRebuild,
 			wantFields: []string{"mqtt.topics.*"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "rebuild: disconnect_threshold_sec",
@@ -274,9 +274,121 @@ func TestClassify(t *testing.T) {
 				cfg.MQTT.DisconnectThresholdSec = 120
 				return cfg
 			}(),
-			wantClass: ApplyRebuild,
+			wantClass:  ApplyRebuild,
 			wantFields: []string{"mqtt.disconnect_threshold_sec"},
-			wantWarn:  false,
+			wantWarn:   false,
+		},
+		{
+			name: "rebuild: charging.schedule.enabled",
+			old: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Enabled = false
+				return cfg
+			}(),
+			new: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Enabled = true
+				return cfg
+			}(),
+			wantClass:  ApplyRebuild,
+			wantFields: []string{"charging.schedule.enabled"},
+			wantWarn:   false,
+		},
+		{
+			name: "rebuild: charging.schedule.mode",
+			old: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Mode = "offpeak"
+				return cfg
+			}(),
+			new: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Mode = "solar_offpeak"
+				return cfg
+			}(),
+			wantClass:  ApplyRebuild,
+			wantFields: []string{"charging.schedule.mode"},
+			wantWarn:   false,
+		},
+		{
+			name: "rebuild: charging.schedule.start",
+			old: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Start = "22:00"
+				return cfg
+			}(),
+			new: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Start = "23:00"
+				return cfg
+			}(),
+			wantClass:  ApplyRebuild,
+			wantFields: []string{"charging.schedule.start"},
+			wantWarn:   false,
+		},
+		{
+			name: "rebuild: charging.schedule.end",
+			old: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.End = "06:00"
+				return cfg
+			}(),
+			new: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.End = "07:00"
+				return cfg
+			}(),
+			wantClass:  ApplyRebuild,
+			wantFields: []string{"charging.schedule.end"},
+			wantWarn:   false,
+		},
+		{
+			name: "rebuild: charging.schedule.days",
+			old: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Days = []string{"mon"}
+				return cfg
+			}(),
+			new: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Days = []string{"mon", "tue"}
+				return cfg
+			}(),
+			wantClass:  ApplyRebuild,
+			wantFields: []string{"charging.schedule.days"},
+			wantWarn:   false,
+		},
+		{
+			name: "rebuild: charging.schedule.timezone",
+			old: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Timezone = "UTC"
+				return cfg
+			}(),
+			new: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Timezone = "Asia/Bangkok"
+				return cfg
+			}(),
+			wantClass:  ApplyRebuild,
+			wantFields: []string{"charging.schedule.timezone"},
+			wantWarn:   false,
+		},
+		{
+			name: "rebuild: charging.schedule.amps",
+			old: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Amps = 0
+				return cfg
+			}(),
+			new: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Amps = 16
+				return cfg
+			}(),
+			wantClass:  ApplyRebuild,
+			wantFields: []string{"charging.schedule.amps"},
+			wantWarn:   false,
 		},
 		{
 			name: "process_restart: webui.enabled",
@@ -290,9 +402,9 @@ func TestClassify(t *testing.T) {
 				cfg.WebUI.Enabled = true
 				return cfg
 			}(),
-			wantClass: ApplyProcessRestart,
+			wantClass:  ApplyProcessRestart,
 			wantFields: []string{"webui.enabled"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "process_restart: webui.listen",
@@ -306,9 +418,9 @@ func TestClassify(t *testing.T) {
 				cfg.WebUI.Listen = "0.0.0.0:8888"
 				return cfg
 			}(),
-			wantClass: ApplyProcessRestart,
+			wantClass:  ApplyProcessRestart,
 			wantFields: []string{"webui.listen"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "multi_field_highest_wins",
@@ -322,9 +434,9 @@ func TestClassify(t *testing.T) {
 				cfg.WebUI.Enabled = true
 				return cfg
 			}(),
-			wantClass: ApplyProcessRestart,
+			wantClass:  ApplyProcessRestart,
 			wantFields: []string{"server.log_level", "webui.enabled"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "multi_field_rebuild_wins_over_hot",
@@ -339,9 +451,9 @@ func TestClassify(t *testing.T) {
 				cfg.MQTT.Broker = "tcp://broker.local:1883"
 				return cfg
 			}(),
-			wantClass: ApplyRebuild,
+			wantClass:  ApplyRebuild,
 			wantFields: []string{"charging.min_amps", "mqtt.broker"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 		{
 			name: "rebuild_with_hot_and_none",
@@ -355,9 +467,9 @@ func TestClassify(t *testing.T) {
 				cfg.MQTT.Broker = "tcp://broker.local:1883"
 				return cfg
 			}(),
-			wantClass: ApplyRebuild,
+			wantClass:  ApplyRebuild,
 			wantFields: []string{"server.log_level", "mqtt.broker"},
-			wantWarn:  false,
+			wantWarn:   false,
 		},
 	}
 
@@ -378,24 +490,31 @@ func TestClassify(t *testing.T) {
 
 	// Verify all leaf fields are covered by tests
 	wantFields := map[string]bool{
-		"server.ocpp_port":      true,
-		"server.ocpp_path":      true,
-		"server.log_level":      true,
-		"server.log_format":     true,
-		"mqtt.broker":           true,
-		"mqtt.client_id":        true,
-		"mqtt.username":         true,
-		"mqtt.password":         true,
-		"mqtt.base_topic":       true,
-		"mqtt.topics.*":         true,
-		"mqtt.disconnect_threshold_sec": true,
-		"charging.min_amps":     true,
-		"charging.max_amps":     true,
+		"server.ocpp_port":                true,
+		"server.ocpp_path":                true,
+		"server.log_level":                true,
+		"server.log_format":               true,
+		"mqtt.broker":                     true,
+		"mqtt.client_id":                  true,
+		"mqtt.username":                   true,
+		"mqtt.password":                   true,
+		"mqtt.base_topic":                 true,
+		"mqtt.topics.*":                   true,
+		"mqtt.disconnect_threshold_sec":   true,
+		"charging.min_amps":               true,
+		"charging.max_amps":               true,
 		"charging.contactor_cooldown_sec": true,
-		"charging.default_amps": true,
-		"webui.enabled":         true,
-		"webui.listen":          true,
-		"webui.token":           true,
+		"charging.default_amps":           true,
+		"charging.schedule.enabled":       true,
+		"charging.schedule.mode":          true,
+		"charging.schedule.start":         true,
+		"charging.schedule.end":           true,
+		"charging.schedule.days":          true,
+		"charging.schedule.timezone":      true,
+		"charging.schedule.amps":          true,
+		"webui.enabled":                   true,
+		"webui.listen":                    true,
+		"webui.token":                     true,
 	}
 	covered := make(map[string]bool)
 	for _, tt := range tests {
@@ -415,19 +534,19 @@ func newConfig() *Config {
 		Server: ServerConfig{},
 		MQTT: MQTTConfig{
 			Topics: map[string]string{
-				"charge_status":           "charge/status",
-				"charge_power":            "charge/power",
-				"charge_energy":           "charge/energy",
-				"grid_power":              "grid/power",
-				"solar_power":             "",
-				"consumption_power":       "",
-				"command_set_amps":        "charge/command/set_amps",
-				"command_state":           "charge/command/state",
-				"smart_charging_command":  "smart_charging/command",
+				"charge_status":          "charge/status",
+				"charge_power":           "charge/power",
+				"charge_energy":          "charge/energy",
+				"grid_power":             "grid/power",
+				"solar_power":            "",
+				"consumption_power":      "",
+				"command_set_amps":       "charge/command/set_amps",
+				"command_state":          "charge/command/state",
+				"smart_charging_command": "smart_charging/command",
 			},
 		},
 		Charging: ChargingConfig{},
-		WebUI:  WebUIConfig{},
+		WebUI:    WebUIConfig{},
 	}
 }
 

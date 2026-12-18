@@ -21,6 +21,87 @@ func TestDefaultsWhenNoFile(t *testing.T) {
 	}
 }
 
+func TestScheduleDefaults(t *testing.T) {
+	cfg := defaultConfig()
+	s := cfg.Charging.Schedule
+	if s.Enabled {
+		t.Error("Schedule.Enabled = true, want false")
+	}
+	if s.Mode != "offpeak" {
+		t.Errorf("Schedule.Mode = %q, want \"offpeak\"", s.Mode)
+	}
+	if s.Start != "22:00" {
+		t.Errorf("Schedule.Start = %q, want \"22:00\"", s.Start)
+	}
+	if s.End != "06:00" {
+		t.Errorf("Schedule.End = %q, want \"06:00\"", s.End)
+	}
+	if len(s.Days) != 0 {
+		t.Errorf("Schedule.Days = %v, want empty/all days", s.Days)
+	}
+	if s.Timezone != "" {
+		t.Errorf("Schedule.Timezone = %q, want empty", s.Timezone)
+	}
+	if s.Amps != 0 {
+		t.Errorf("Schedule.Amps = %d, want 0", s.Amps)
+	}
+}
+
+func TestScheduleValidation(t *testing.T) {
+	valid := func(t *testing.T, mutate func(*ScheduleConfig)) {
+		t.Helper()
+		cfg := defaultConfig()
+		cfg.Charging.Schedule.Enabled = true
+		cfg.Charging.Schedule.Timezone = "Asia/Bangkok"
+		mutate(&cfg.Charging.Schedule)
+		if err := cfg.validate(); err != nil {
+			t.Errorf("validate: %v", err)
+		}
+	}
+	invalid := func(t *testing.T, mutate func(*ScheduleConfig)) {
+		t.Helper()
+		cfg := defaultConfig()
+		cfg.Charging.Schedule.Enabled = true
+		mutate(&cfg.Charging.Schedule)
+		if err := cfg.validate(); err == nil {
+			t.Error("validate succeeded, want error")
+		}
+	}
+
+	valid(t, func(s *ScheduleConfig) {})
+	valid(t, func(s *ScheduleConfig) {
+		s.Mode = "solar_offpeak"
+		s.Start = "09:00"
+		s.End = "17:00"
+		s.Days = []string{"mon", "tuesday"}
+	})
+	valid(t, func(s *ScheduleConfig) { s.Amps = 6 })
+	valid(t, func(s *ScheduleConfig) { s.Amps = 32 })
+
+	invalid(t, func(s *ScheduleConfig) { s.Mode = "bogus" })
+	invalid(t, func(s *ScheduleConfig) { s.Start = "22:00"; s.End = "22:00" })
+	invalid(t, func(s *ScheduleConfig) { s.Start = "24:00" })
+	invalid(t, func(s *ScheduleConfig) { s.Timezone = "" })
+	invalid(t, func(s *ScheduleConfig) { s.Timezone = "Not/AZone" })
+	invalid(t, func(s *ScheduleConfig) { s.Days = []string{"funday"} })
+	invalid(t, func(s *ScheduleConfig) { s.Amps = 5 })
+	invalid(t, func(s *ScheduleConfig) { s.Amps = 33 })
+	invalid(t, func(s *ScheduleConfig) { s.Amps = -1 })
+}
+
+func TestScheduleValidationDisabledIgnoresInvalidFields(t *testing.T) {
+	cfg := defaultConfig()
+	cfg.Charging.Schedule.Enabled = false
+	cfg.Charging.Schedule.Mode = "bogus"
+	cfg.Charging.Schedule.Start = "bad"
+	cfg.Charging.Schedule.Timezone = ""
+	cfg.Charging.Schedule.Days = []string{"funday"}
+	cfg.Charging.Schedule.Amps = 100
+	if err := cfg.validate(); err != nil {
+		t.Errorf("validate: %v, want nil when schedule is disabled", err)
+	}
+}
+
 func TestLowSurplusActionValidation(t *testing.T) {
 	for _, tt := range []struct {
 		action  string

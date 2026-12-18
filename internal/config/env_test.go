@@ -62,6 +62,66 @@ func TestEnvOverrides_ChargingLowSurplusAction(t *testing.T) {
 	}
 }
 
+func TestEnvOverrides_ChargingSchedule(t *testing.T) {
+	t.Setenv("PANYA_CHARGING_SCHEDULE_ENABLED", "true")
+	t.Setenv("PANYA_CHARGING_SCHEDULE_MODE", "solar_offpeak")
+	t.Setenv("PANYA_CHARGING_SCHEDULE_START", "20:00")
+	t.Setenv("PANYA_CHARGING_SCHEDULE_END", "08:00")
+	t.Setenv("PANYA_CHARGING_SCHEDULE_TIMEZONE", "Asia/Bangkok")
+	t.Setenv("PANYA_CHARGING_SCHEDULE_AMPS", "16")
+	t.Setenv("PANYA_CHARGING_SCHEDULE_DAYS", "mon, tue ,, wednesday")
+
+	cfg, err := Load("/nonexistent/config.yaml")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	s := cfg.Charging.Schedule
+	if !s.Enabled {
+		t.Error("Enabled = false, want true (env override)")
+	}
+	if s.Mode != "solar_offpeak" {
+		t.Errorf("Mode = %q, want solar_offpeak (env override)", s.Mode)
+	}
+	if s.Start != "20:00" {
+		t.Errorf("Start = %q, want 20:00 (env override)", s.Start)
+	}
+	if s.End != "08:00" {
+		t.Errorf("End = %q, want 08:00 (env override)", s.End)
+	}
+	if s.Timezone != "Asia/Bangkok" {
+		t.Errorf("Timezone = %q, want Asia/Bangkok (env override)", s.Timezone)
+	}
+	if s.Amps != 16 {
+		t.Errorf("Amps = %d, want 16 (env override)", s.Amps)
+	}
+	wantDays := []string{"mon", "tue", "wednesday"}
+	if len(s.Days) != len(wantDays) {
+		t.Fatalf("Days = %v, want %v", s.Days, wantDays)
+	}
+	for i := range wantDays {
+		if s.Days[i] != wantDays[i] {
+			t.Errorf("Days[%d] = %q, want %q", i, s.Days[i], wantDays[i])
+		}
+	}
+}
+
+func TestEnvOverrides_ChargingScheduleDefaultsAndFalse(t *testing.T) {
+	t.Setenv("PANYA_CHARGING_SCHEDULE_ENABLED", "false")
+	cfg, err := Load("/nonexistent/config.yaml")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Charging.Schedule.Enabled {
+		t.Error("Enabled = true, want false (env override)")
+	}
+	if cfg.Charging.Schedule.Mode != "offpeak" {
+		t.Errorf("Mode = %q, want default offpeak", cfg.Charging.Schedule.Mode)
+	}
+	if cfg.Charging.Schedule.Start != "22:00" || cfg.Charging.Schedule.End != "06:00" {
+		t.Errorf("Start/End = %q/%q, want defaults 22:00/06:00", cfg.Charging.Schedule.Start, cfg.Charging.Schedule.End)
+	}
+}
+
 func TestEnvOverrides_Tariff(t *testing.T) {
 	t.Setenv("PANYA_TARIFF_GRID_PRICE_PER_KWH", "5.5")
 	t.Setenv("PANYA_TARIFF_EXPORT_PRICE_PER_KWH", "1.25")

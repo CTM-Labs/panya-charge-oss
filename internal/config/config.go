@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/smartcharging"
 )
 
 // Config holds all application configuration loaded from config.yaml and env vars.
@@ -65,12 +67,23 @@ type MQTTConfig struct {
 }
 
 type ChargingConfig struct {
-	MinAmps              int    `yaml:"min_amps"`
-	MaxAmps              int    `yaml:"max_amps"`
-	ContactorCooldownSec int    `yaml:"contactor_cooldown_sec"`
-	DefaultAmps          int    `yaml:"default_amps"`
-	SolarThresholdW      int    `yaml:"solar_threshold_w"`
-	LowSurplusAction     string `yaml:"low_surplus_action"`
+	MinAmps              int            `yaml:"min_amps"`
+	MaxAmps              int            `yaml:"max_amps"`
+	ContactorCooldownSec int            `yaml:"contactor_cooldown_sec"`
+	DefaultAmps          int            `yaml:"default_amps"`
+	SolarThresholdW      int            `yaml:"solar_threshold_w"`
+	LowSurplusAction     string         `yaml:"low_surplus_action"`
+	Schedule             ScheduleConfig `yaml:"schedule"`
+}
+
+type ScheduleConfig struct {
+	Enabled  bool     `yaml:"enabled"`
+	Mode     string   `yaml:"mode"`
+	Start    string   `yaml:"start"`
+	End      string   `yaml:"end"`
+	Days     []string `yaml:"days"`
+	Timezone string   `yaml:"timezone"`
+	Amps     int      `yaml:"amps"`
 }
 
 // Load reads configuration from the given YAML file path, then overlays
@@ -138,6 +151,15 @@ func defaultConfig() *Config {
 			ContactorCooldownSec: 180,
 			DefaultAmps:          6,
 			LowSurplusAction:     "min_amps",
+			Schedule: ScheduleConfig{
+				Enabled:  false,
+				Mode:     "offpeak",
+				Start:    "22:00",
+				End:      "06:00",
+				Days:     nil,
+				Timezone: "",
+				Amps:     0,
+			},
 		},
 		Tariff: TariffConfig{
 			GridPricePerKWh:   4.20, // MEA residential retail rate (THB/kWh)
@@ -159,6 +181,10 @@ func applyEnvOverrides(cfg *Config) {
 		"PANYA_WEBUI_LISTEN":                      &cfg.WebUI.Listen,
 		"PANYA_WEBUI_TOKEN":                       &cfg.WebUI.Token,
 		"PANYA_CHARGING_LOW_SURPLUS_ACTION":       &cfg.Charging.LowSurplusAction,
+		"PANYA_CHARGING_SCHEDULE_MODE":            &cfg.Charging.Schedule.Mode,
+		"PANYA_CHARGING_SCHEDULE_START":           &cfg.Charging.Schedule.Start,
+		"PANYA_CHARGING_SCHEDULE_END":             &cfg.Charging.Schedule.End,
+		"PANYA_CHARGING_SCHEDULE_TIMEZONE":        &cfg.Charging.Schedule.Timezone,
 		"PANYA_ENERGY_HASS_GRID_ENTITY_ID":        &cfg.Energy.HASS.GridEntityID,
 		"PANYA_ENERGY_HASS_SOLAR_ENTITY_ID":       &cfg.Energy.HASS.SolarEntityID,
 		"PANYA_ENERGY_HASS_CONSUMPTION_ENTITY_ID": &cfg.Energy.HASS.ConsumptionEntityID,
@@ -178,6 +204,7 @@ func applyEnvOverrides(cfg *Config) {
 		"PANYA_CHARGING_DEFAULT_AMPS":           &cfg.Charging.DefaultAmps,
 		"PANYA_CHARGING_CONTACTOR_COOLDOWN_SEC": &cfg.Charging.ContactorCooldownSec,
 		"PANYA_CHARGING_SOLAR_THRESHOLD_W":      &cfg.Charging.SolarThresholdW,
+		"PANYA_CHARGING_SCHEDULE_AMPS":          &cfg.Charging.Schedule.Amps,
 		"PANYA_MQTT_DISCONNECT_THRESHOLD_SEC":   &cfg.MQTT.DisconnectThresholdSec,
 	}
 	for env, ptr := range intOverrides {
@@ -201,8 +228,9 @@ func applyEnvOverrides(cfg *Config) {
 	}
 
 	boolOverrides := map[string]*bool{
-		"PANYA_WEBUI_ENABLED":        &cfg.WebUI.Enabled,
-		"PANYA_WEBUI_STATUS_ENABLED": &cfg.WebUI.StatusEnabled,
+		"PANYA_WEBUI_ENABLED":             &cfg.WebUI.Enabled,
+		"PANYA_WEBUI_STATUS_ENABLED":      &cfg.WebUI.StatusEnabled,
+		"PANYA_CHARGING_SCHEDULE_ENABLED": &cfg.Charging.Schedule.Enabled,
 	}
 	for env, ptr := range boolOverrides {
 		if val := os.Getenv(env); val != "" {
@@ -210,6 +238,16 @@ func applyEnvOverrides(cfg *Config) {
 				*ptr = b
 			}
 		}
+	}
+
+	if val := os.Getenv("PANYA_CHARGING_SCHEDULE_DAYS"); val != "" {
+		days := []string{}
+		for _, day := range strings.Split(val, ",") {
+			if day = strings.TrimSpace(day); day != "" {
+				days = append(days, day)
+			}
+		}
+		cfg.Charging.Schedule.Days = days
 	}
 
 	topicOverrides := map[string]string{
@@ -252,6 +290,22 @@ func (c *Config) validate() error {
 	case "min_amps", "stop":
 	default:
 		return fmt.Errorf("charging.low_surplus_action must be 'min_amps' or 'stop', got %q", c.Charging.LowSurplusAction)
+	}
+	if c.Charging.Schedule.Enabled {
+		if _, err := smartcharging.NewSchedule(
+			c.Charging.Schedule.Mode,
+			c.Charging.Schedule.Start,
+			c.Charging.Schedule.End,
+			c.Charging.Schedule.Days,
+			c.Charging.Schedule.Timezone,
+		); err != nil {
+			return fmt.Errorf("charging.schedule: %w", err)
+		}
+		amps := c.Charging.Schedule.Amps
+		if amps != 0 && (amps < c.Charging.MinAmps || amps > c.Charging.MaxAmps) {
+			return fmt.Errorf("charging.schedule.amps must be 0 or between min_amps (%d) and max_amps (%d), got %d",
+				c.Charging.MinAmps, c.Charging.MaxAmps, amps)
+		}
 	}
 	if c.WebUI.Enabled {
 		if c.WebUI.Listen == "" {
