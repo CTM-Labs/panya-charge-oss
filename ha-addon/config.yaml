@@ -51,8 +51,8 @@ schema:
   contactor_cooldown_sec: int(30,600)
   disconnect_threshold_sec: int(10,300)
   solar_threshold_w: int(0,10000)
-  tariff_grid_price: "float(0,?)"
-  tariff_export_price: "float(0,?)"
+  tariff_grid_price: "float(0,)"
+  tariff_export_price: "float(0,)"
   tariff_currency: str
   grid_entity_id: "str?"
   solar_entity_id: "str?"
