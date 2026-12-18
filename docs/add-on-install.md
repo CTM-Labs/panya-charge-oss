@@ -5,6 +5,8 @@ Panya Charge OSS app. It bridges the charger's OCPP WebSocket into MQTT
 topics that Home Assistant discovers automatically, no custom components,
 no HACS repositories.
 
+Thai install guide: [คู่มือการติดตั้งฉบับภาษาไทย](add-on-install.th.md).
+
 ---
 
 ## Prerequisites
