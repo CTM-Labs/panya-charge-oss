@@ -4,10 +4,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="refresh" content="10">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2322c55e'/%3E%3Cpath d='M55 15 L25 55 H45 L40 85 L75 40 H55 Z' fill='white'/%3E%3C/svg%3E">
     <title>Panya Charge — Status</title>
     <link rel="stylesheet" href="{{ .IngressPath }}/static/app.css">
+    <script src="{{ .IngressPath }}/static/htmx.min.js" defer></script>
 </head>
 <body>
     <div class="page">
@@ -17,7 +17,7 @@
                 <div class="subtitle">Runtime status</div>
             </div>
             <div style="display:flex;gap:12px;align-items:center">
-                <a href="{{ .IngressPath }}/" class="refresh-link">↻ Refresh</a>
+                <a href="{{ .IngressPath }}/status" class="refresh-link">↻ Refresh</a>
                 {{ if not .StatusOnly }}<a href="{{ .IngressPath }}" class="status-nav-link">Config</a>{{ end }}
             </div>
         </div>
@@ -33,6 +33,62 @@
             <div class="helper">Set this as your charger's CSMS / OCPP backend URL</div>
         </div>
 
+        <div id="status-details" hx-get="{{ .IngressPath }}/status/fragment" hx-trigger="every 10s" hx-swap="innerHTML">
+            {{ template "statusDetails.html" . }}
+        </div>
+    </div>
+    <script>
+        (function () {
+            var details = document.getElementById('status-details');
+            details.addEventListener('htmx:beforeSwap', function (event) {
+                var selection = window.getSelection();
+                // Keep text selected in the live panel until the user clears it.
+                if (selection && !selection.isCollapsed && selection.rangeCount &&
+                    selection.getRangeAt(0).intersectsNode(details)) {
+                    event.preventDefault();
+                }
+            });
+
+            var path = '{{$path}}';
+            var url = 'ws://' + window.location.hostname + ':{{ .OCPPPort }}' + path;
+            var el = document.getElementById('ocpp-url');
+            if (el) el.textContent = url;
+
+            var btn = document.getElementById('copy-ocpp-url');
+            var feedback = document.getElementById('ocpp-copy-feedback');
+            if (!btn || !feedback) return;
+            btn.addEventListener('click', function () {
+                function report(ok) {
+                    feedback.textContent = ok ? 'Copied to clipboard' : 'Copy failed — select the URL and copy manually';
+                    btn.textContent = ok ? 'Copied ✓' : 'Copy URL';
+                    setTimeout(function () { btn.textContent = 'Copy URL'; }, 2000);
+                }
+                function fallback() {
+                    var ta = document.createElement('textarea');
+                    ta.value = url;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.left = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    var ok = false;
+                    try { ok = document.execCommand('copy'); } catch (err) {}
+                    document.body.removeChild(ta);
+                    report(ok);
+                }
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(url).then(function () { report(true); }, fallback);
+                } else {
+                    fallback();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
+{{ end }}
+
+{{ define "statusDetails.html" }}
         <div class="section">
             <div class="section-name">MQTT Connection</div>
             <div class="status-row">
@@ -47,12 +103,12 @@
             <table class="chargers-table">
                 <thead>
                     <tr>
-                        <th>ID</th>
-                        <th>Device</th>
-                        <th>Status</th>
-                        <th>Connector</th>
-                        <th>Power</th>
-                        <th>Limit</th>
+                        <th scope="col">ID</th>
+                        <th scope="col">Device</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Connector</th>
+                        <th scope="col">Power</th>
+                        <th scope="col">Limit</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -129,44 +185,4 @@
             <div class="status-empty" style="margin-top:8px">Smart Charging: Disabled (no energy source)</div>
             {{ end }}
         </div>
-    </div>
-    <script>
-        (function () {
-            var path = '{{$path}}';
-            var url = 'ws://' + window.location.hostname + ':{{ .OCPPPort }}' + path;
-            var el = document.getElementById('ocpp-url');
-            if (el) el.textContent = url;
-
-            var btn = document.getElementById('copy-ocpp-url');
-            var feedback = document.getElementById('ocpp-copy-feedback');
-            if (!btn || !feedback) return;
-            btn.addEventListener('click', function () {
-                function report(ok) {
-                    feedback.textContent = ok ? 'Copied to clipboard' : 'Copy failed — select the URL and copy manually';
-                    btn.textContent = ok ? 'Copied ✓' : 'Copy URL';
-                    setTimeout(function () { btn.textContent = 'Copy URL'; }, 2000);
-                }
-                function fallback() {
-                    var ta = document.createElement('textarea');
-                    ta.value = url;
-                    ta.setAttribute('readonly', '');
-                    ta.style.position = 'fixed';
-                    ta.style.left = '-9999px';
-                    document.body.appendChild(ta);
-                    ta.select();
-                    var ok = false;
-                    try { ok = document.execCommand('copy'); } catch (err) {}
-                    document.body.removeChild(ta);
-                    report(ok);
-                }
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(url).then(function () { report(true); }, fallback);
-                } else {
-                    fallback();
-                }
-            });
-        })();
-    </script>
-</body>
-</html>
 {{ end }}
