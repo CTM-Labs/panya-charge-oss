@@ -2,13 +2,20 @@
 (function () {
   "use strict";
 
+  var ISSUES_URL = "https://github.com/CTM-Labs/panya-charge-oss/issues";
+
+  /* Static allowlist for lightbox full-size images (never assign DOM attribute text to img.src). */
+  var SHOTS = {
+    status: "assets/webui-status-v041.png",
+    device: "assets/ha-device-page.png"
+  };
+
   var T = {
     en: {
       title: "panya-charge-oss · Charge your EV from spare solar with Home Assistant",
       skip: "Skip to content",
       navLabel: "Sections", navHow: "How it works", navScreens: "Screenshots", navInstall: "Install", navAlpha: "Alpha status",
       heroKicker: "Open source · Apache-2.0 · Home Assistant app · LAN-only",
-      heroTitle: 'Charge your EV with <span class="hl">spare solar</span>',
       heroLead: "panya-charge-oss is an open-source OCPP 1.6-J bridge that connects your EV charger to Home Assistant and adjusts the charging current to follow your solar surplus.",
       chipsLabel: "Key facts", chipAdjust: "6–32 A · every 10 s", chipStack: "Go · HA app",
       ctaMyhaSmall: "My Home Assistant", ctaMyha: "Add app repository", ctaRepo: "GitHub Repository",
@@ -47,10 +54,6 @@
       st4t: "Check the status and the entities",
       st4b: "Open the Ingress status UI (Open Web UI on the app page) and check that MQTT is connected and the charger is listed. Then confirm the charger device and its entities appear in Home Assistant.",
       alphaTitle: "Please read before installing",
-      al1: "<strong>Running at home:</strong> the author is running this alpha at home on an ABB Terra AC charger. Other charger models are not tested yet.",
-      al2: "<strong>LAN-only:</strong> there is no authentication or TLS. <strong>Do not expose port 8887 to the internet.</strong>",
-      al3: "<strong>Requires the Mosquitto broker app</strong> installed and running in Home Assistant.",
-      al4: 'Tried it with another OCPP 1.6-J charger? Please share your results on <a href="https://github.com/CTM-Labs/panya-charge-oss/issues" target="_blank" rel="noopener">GitHub Issues</a>.',
       footTag: "Open-source OCPP 1.6-J bridge for solar EV charging with Home Assistant.", footLinks: "Links",
       footRepo: "GitHub Repository", footBlog: "Blog post", footLicense: "License: Apache-2.0",
       footBy: "Made by CTM Labs · Open source under the Apache-2.0 license"
@@ -60,7 +63,6 @@
       skip: "ข้ามไปที่เนื้อหา",
       navLabel: "ส่วนต่าง ๆ ของหน้า", navHow: "หลักการทำงาน", navScreens: "ภาพหน้าจอ", navInstall: "ติดตั้ง", navAlpha: "สถานะ Alpha",
       heroKicker: "โอเพนซอร์ส · Apache-2.0 · แอปสำหรับ Home Assistant · ใช้ในวง LAN เท่านั้น",
-      heroTitle: 'ชาร์จรถ EV ด้วย<span class="hl">ไฟโซลาร์ส่วนเกิน</span>',
       heroLead: "panya-charge-oss คือตัวเชื่อม OCPP 1.6-J แบบโอเพนซอร์ส ที่ต่อเครื่องชาร์จรถ EV เข้ากับ Home Assistant และปรับกระแสชาร์จให้สอดคล้องกับไฟโซลาร์ที่เหลือใช้",
       chipsLabel: "ข้อมูลสำคัญ", chipAdjust: "6–32 A · ทุก 10 วินาที", chipStack: "Go · แอป HA",
       ctaMyhaSmall: "My Home Assistant", ctaMyha: "เพิ่มคลังแอปใน Home Assistant", ctaRepo: "ดูโค้ดบน GitHub",
@@ -99,18 +101,69 @@
       st4t: "ตรวจสอบสถานะและ entity",
       st4b: "เปิดหน้าสถานะผ่าน Ingress (ปุ่ม Open Web UI ในหน้าแอป) แล้วตรวจว่า MQTT เชื่อมต่อแล้วและมีเครื่องชาร์จอยู่ในรายการ จากนั้นตรวจว่าอุปกรณ์เครื่องชาร์จและ entity ต่าง ๆ ปรากฏใน Home Assistant",
       alphaTitle: "อ่านก่อนติดตั้ง",
-      al1: "<strong>ใช้งานจริงที่บ้าน:</strong> ผู้พัฒนาใช้งานเวอร์ชัน Alpha นี้อยู่จริงที่บ้านกับเครื่องชาร์จ ABB Terra AC ส่วนเครื่องชาร์จรุ่นอื่นยังไม่ได้ทดสอบ",
-      al2: "<strong>ใช้ในวง LAN เท่านั้น:</strong> ไม่มีระบบยืนยันตัวตนและไม่มี TLS <strong>ห้ามเปิด port 8887 ออกเน็ต</strong>",
-      al3: "<strong>ต้องมีแอป Mosquitto broker</strong> ติดตั้งและทำงานอยู่ใน Home Assistant",
-      al4: 'ลองใช้กับเครื่องชาร์จ OCPP 1.6-J รุ่นอื่นแล้วใช่ไหม มาเล่าผลให้ฟังได้ที่ <a href="https://github.com/CTM-Labs/panya-charge-oss/issues" target="_blank" rel="noopener">GitHub Issues</a>',
       footTag: "ตัวเชื่อม OCPP 1.6-J แบบโอเพนซอร์ส สำหรับชาร์จรถ EV ด้วยโซลาร์ผ่าน Home Assistant", footLinks: "ลิงก์",
       footRepo: "Repository บน GitHub", footBlog: "บทความในบล็อก", footLicense: "สัญญาอนุญาต Apache-2.0",
       footBy: "พัฒนาโดย CTM Labs · โอเพนซอร์สภายใต้สัญญาอนุญาต Apache-2.0"
     }
   };
 
+  /* Rich copy built with DOM APIs only (textContent / createElement). Parts: text | strong | span | a. */
+  var RICH = {
+    en: {
+      heroTitle: [
+        { type: "text", value: "Charge your EV with " },
+        { type: "span", className: "hl", value: "spare solar" }
+      ],
+      al1: [
+        { type: "strong", value: "Running at home:" },
+        { type: "text", value: " the author is running this alpha at home on an ABB Terra AC charger. Other charger models are not tested yet." }
+      ],
+      al2: [
+        { type: "strong", value: "LAN-only:" },
+        { type: "text", value: " there is no authentication or TLS. " },
+        { type: "strong", value: "Do not expose port 8887 to the internet." }
+      ],
+      al3: [
+        { type: "strong", value: "Requires the Mosquitto broker app" },
+        { type: "text", value: " installed and running in Home Assistant." }
+      ],
+      al4: [
+        { type: "text", value: "Tried it with another OCPP 1.6-J charger? Please share your results on " },
+        { type: "a", href: ISSUES_URL, value: "GitHub Issues" },
+        { type: "text", value: "." }
+      ]
+    },
+    th: {
+      heroTitle: [
+        { type: "text", value: "ชาร์จรถ EV ด้วย" },
+        { type: "span", className: "hl", value: "ไฟโซลาร์ส่วนเกิน" }
+      ],
+      al1: [
+        { type: "strong", value: "ใช้งานจริงที่บ้าน:" },
+        { type: "text", value: " ผู้พัฒนาใช้งานเวอร์ชัน Alpha นี้อยู่จริงที่บ้านกับเครื่องชาร์จ ABB Terra AC ส่วนเครื่องชาร์จรุ่นอื่นยังไม่ได้ทดสอบ" }
+      ],
+      al2: [
+        { type: "strong", value: "ใช้ในวง LAN เท่านั้น:" },
+        { type: "text", value: " ไม่มีระบบยืนยันตัวตนและไม่มี TLS " },
+        { type: "strong", value: "ห้ามเปิด port 8887 ออกเน็ต" }
+      ],
+      al3: [
+        { type: "strong", value: "ต้องมีแอป Mosquitto broker" },
+        { type: "text", value: " ติดตั้งและทำงานอยู่ใน Home Assistant" }
+      ],
+      al4: [
+        { type: "text", value: "ลองใช้กับเครื่องชาร์จ OCPP 1.6-J รุ่นอื่นแล้วใช่ไหม มาเล่าผลให้ฟังได้ที่ " },
+        { type: "a", href: ISSUES_URL, value: "GitHub Issues" }
+      ]
+    }
+  };
+
   var KEY = "pco-lang";
   var current = "en";
+
+  function hasOwn(obj, key) {
+    return Object.prototype.hasOwnProperty.call(obj, key);
+  }
 
   function readStored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function store(l) { try { localStorage.setItem(KEY, l); } catch (e) {} }
@@ -123,28 +176,61 @@
     return s === "th" ? "th" : "en";
   }
 
+  function clearChildren(el) {
+    while (el.firstChild) el.removeChild(el.firstChild);
+  }
+
+  function setRichContent(el, parts) {
+    clearChildren(el);
+    if (!parts || !parts.length) return;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (!p || !p.type) continue;
+      if (p.type === "text") {
+        el.appendChild(document.createTextNode(p.value || ""));
+      } else if (p.type === "strong") {
+        var strong = document.createElement("strong");
+        strong.textContent = p.value || "";
+        el.appendChild(strong);
+      } else if (p.type === "span") {
+        var span = document.createElement("span");
+        if (p.className) span.className = p.className;
+        span.textContent = p.value || "";
+        el.appendChild(span);
+      } else if (p.type === "a") {
+        var a = document.createElement("a");
+        a.href = p.href || ISSUES_URL;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = p.value || "";
+        el.appendChild(a);
+      }
+    }
+  }
+
   function apply(lang) {
     current = lang === "th" ? "th" : "en";
     var t = T[current];
+    var rich = RICH[current];
     var root = document.documentElement;
     root.lang = current;
     root.classList.remove("pre-th");
     document.title = t.title;
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
       var k = el.getAttribute("data-i18n");
-      if (k in t) el.textContent = t[k];
+      if (k && hasOwn(t, k)) el.textContent = t[k];
     });
     document.querySelectorAll("[data-i18n-html]").forEach(function (el) {
       var k = el.getAttribute("data-i18n-html");
-      if (k in t) el.innerHTML = t[k];
+      if (k && hasOwn(rich, k)) setRichContent(el, rich[k]);
     });
     document.querySelectorAll("[data-i18n-alt]").forEach(function (el) {
       var k = el.getAttribute("data-i18n-alt");
-      if (k in t) el.setAttribute("alt", t[k]);
+      if (k && hasOwn(t, k)) el.setAttribute("alt", t[k]);
     });
     document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
       var k = el.getAttribute("data-i18n-aria");
-      if (k in t) el.setAttribute("aria-label", t[k]);
+      if (k && hasOwn(t, k)) el.setAttribute("aria-label", t[k]);
     });
     document.querySelectorAll(".shot-btn").forEach(function (b) {
       var img = b.querySelector("img");
@@ -211,10 +297,12 @@
   }
   document.querySelectorAll(".shot-btn").forEach(function (b) {
     b.addEventListener("click", function () {
-      if (!lb) return;
+      if (!lb || !lbImg) return;
+      var shotId = b.getAttribute("data-shot");
+      if (!shotId || !hasOwn(SHOTS, shotId)) return;
       var img = b.querySelector("img");
       currentShot = b; opener = b;
-      lbImg.src = b.getAttribute("data-full");
+      lbImg.src = SHOTS[shotId];
       lbImg.alt = img ? img.getAttribute("alt") : "";
       syncLightboxCaption();
       if (typeof lb.showModal === "function") lb.showModal(); else lb.setAttribute("open", "");
@@ -231,7 +319,7 @@
     lb.addEventListener("click", function (e) { if (e.target === lb || e.target.classList.contains("lb-in")) closeLb(); });
     lb.addEventListener("close", function () {
       document.body.style.overflow = "";
-      lbImg.src = "";
+      if (lbImg) lbImg.removeAttribute("src");
       if (opener) opener.focus();
     });
     lb.addEventListener("cancel", function () { document.body.style.overflow = ""; });
