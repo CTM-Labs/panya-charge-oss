@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.0
+
+### Features
+
+* **smart-charging:** add optional solar forecast fallback ([#81](https://github.com/CTM-Labs/panya-charge-oss/issues/81)) ([9255829](https://github.com/CTM-Labs/panya-charge-oss/commit/9255829c9b10abd945d8e8f7378c68b31e5cc092))
+* **smartcharging:** add scheduled off-peak charging windows ([#71](https://github.com/CTM-Labs/panya-charge-oss/issues/71)) ([473a6a0](https://github.com/CTM-Labs/panya-charge-oss/commit/473a6a053ca4defbbeda46f64cfc66150939f5da))
+
+
+### Bug Fixes
+
+* **site:** safe-area top spacing and sticky header ([#78](https://github.com/CTM-Labs/panya-charge-oss/issues/78)) ([03976dd](https://github.com/CTM-Labs/panya-charge-oss/commit/03976dd15e65a42947ad1857c92d38509d0cb446))
+
+
+### Documentation
+
+* add bilingual (EN/TH) GitHub Pages landing site ([#72](https://github.com/CTM-Labs/panya-charge-oss/issues/72)) ([#73](https://github.com/CTM-Labs/panya-charge-oss/issues/73)) ([0aebdbe](https://github.com/CTM-Labs/panya-charge-oss/commit/0aebdbee608d5897c329fe07770ce8d4074dceeb))
+* **i18n:** add Thai add-on translations and docs ([#70](https://github.com/CTM-Labs/panya-charge-oss/issues/70)) ([399e616](https://github.com/CTM-Labs/panya-charge-oss/commit/399e616eeaa2089934301314c8db90c9a3e5dd88))
+* **site:** auto-sync release highlights and extract features.json ([#76](https://github.com/CTM-Labs/panya-charge-oss/issues/76)) ([6008a43](https://github.com/CTM-Labs/panya-charge-oss/commit/6008a4388a1988e9f9f71ebb66d1b2a96b326de4)), closes [#75](https://github.com/CTM-Labs/panya-charge-oss/issues/75)
+
 ## 0.5.0
 
 ### Features
