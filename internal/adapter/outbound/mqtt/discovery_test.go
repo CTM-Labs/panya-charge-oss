@@ -46,7 +46,13 @@ func (c *fakeClient) OptionsReader() mqtt.ClientOptionsReader {
 	panic("not needed in tests")
 }
 func (c *fakeClient) Publish(topic string, _ byte, retained bool, payload interface{}) mqtt.Token {
-	p, _ := payload.(string)
+	var p string
+	switch payload := payload.(type) {
+	case string:
+		p = payload
+	case []byte:
+		p = string(payload)
+	}
 	c.published = append(c.published, fakePublish{topic: topic, retained: retained, payload: p})
 	return fakeToken{}
 }
@@ -357,6 +363,41 @@ func TestPublishDiscovery_PublishesCurrentSolarThreshold(t *testing.T) {
 		}
 	}
 	t.Errorf("no publish to %s, got %+v", wantTopic, client.published)
+}
+
+func TestPublishSavingsDiscovery_UsesConfiguredCurrency(t *testing.T) {
+	client := &fakeClient{}
+	p := &Publisher{
+		client:    client,
+		baseTopic: "panya",
+		topics:    map[string]string{"grid_power": "grid/power"},
+		logger:    slog.New(slog.NewTextHandler(io.Discard, nil)),
+	}
+	p.SetCurrencyGetter(func() string { return "EUR" })
+
+	c := charger.Charger{ID: "EVSE-01", Vendor: "ABB", Model: "Terra AC"}
+	p.PublishDiscovery(c, 6, 32)
+	p.PublishGlobalDiscovery()
+
+	wantTopics := map[string]string{
+		"homeassistant/sensor/panya-charge-evse-01/session_savings/config": "EUR",
+		"homeassistant/sensor/panya-charge/monthly_savings/config":         "EUR",
+	}
+	for _, pub := range client.published {
+		if wantUnit, ok := wantTopics[pub.topic]; ok {
+			var cfg haSensorConfig
+			if err := json.Unmarshal([]byte(pub.payload), &cfg); err != nil {
+				t.Fatalf("decode %s: %v", pub.topic, err)
+			}
+			if cfg.UnitOfMeasurement != wantUnit {
+				t.Errorf("%s unit_of_measurement = %q, want %q", pub.topic, cfg.UnitOfMeasurement, wantUnit)
+			}
+			delete(wantTopics, pub.topic)
+		}
+	}
+	for topic := range wantTopics {
+		t.Errorf("missing discovery publish for %s", topic)
+	}
 }
 
 func TestSanitizeID(t *testing.T) {

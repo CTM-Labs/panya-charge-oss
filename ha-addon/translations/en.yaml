@@ -41,6 +41,9 @@ configuration:
   tariff_currency:
     name: Tariff Currency
     description: "Currency code for tariff prices (e.g. THB)."
+  tariff_tou_windows:
+    name: Tariff Time-of-Use Windows
+    description: "Comma-separated tariff windows as HH:MM-HH:MM=price (e.g. 22:00-06:00=2.80,06:00-22:00=4.20). Uses schedule_timezone. Leave empty to use tariff_grid_price all day."
   grid_entity_id:
     name: Grid Power Entity ID
     description: Grid power entity ID (e.g. sensor.grid_power). Positive = importing, negative = exporting (surplus).
