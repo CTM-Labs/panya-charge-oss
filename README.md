@@ -56,6 +56,7 @@ In the app Configuration tab, set the energy entity IDs for your solar/grid/cons
 - **grid_entity_id** — e.g. `sensor.grid_power` (negative = surplus/exporting)
 - **solar_entity_id** — e.g. `sensor.enphase_envoy_current_power_production`
 - **consumption_entity_id** — e.g. `sensor.home_power_consumption`
+- **forecast_entity_id** — optional solar power forecast sensor, e.g. `sensor.solcast_pv_forecast_power_now`, used only as a fallback when live solar is unavailable or stale and consumption data is available
 
 Smart charging activates when grid power goes negative (surplus). If no entity IDs are configured, smart charging is disabled gracefully. See **[Enphase Integration Guide](docs/enphase-integration.md)** for details.
 

@@ -135,10 +135,14 @@ MQTT bridge automations needed.
 | `grid_entity_id` | Grid power entity (e.g. `sensor.grid_power`). Positive = importing, negative = exporting (surplus) |
 | `solar_entity_id` | Solar production entity (e.g. `sensor.enphase_envoy_current_power_production`) |
 | `consumption_entity_id` | Whole-home consumption entity (e.g. `sensor.enphase_envoy_home_power_consumption`) |
+| `forecast_entity_id` | Optional solar power forecast entity (e.g. `sensor.solcast_pv_forecast_power_now` or `sensor.power_production_now`). Used only when live solar is unavailable or stale, and only when consumption is available |
 
 When solar + consumption are both set, the controller calculates surplus as
-`solar − consumption`. If only grid is set, it uses grid sign directly.
-Leave all empty to disable smart charging.
+`solar − consumption`. If live solar is unavailable or stale and
+`forecast_entity_id` is set with consumption available, it uses
+`forecast − consumption` as a fallback. Otherwise it uses grid power. Use a
+consumption sensor that excludes the charger's own load. Leave all entity IDs
+empty to disable smart charging.
 
 To charge only from solar surplus, set `solar_threshold_w` above `0`. The
 threshold is shared by all chargers and can also be changed at runtime with

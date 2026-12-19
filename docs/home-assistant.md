@@ -148,17 +148,24 @@ In the app Configuration tab, set these fields:
 | `solar_entity_id` | Your solar production sensor (e.g. `sensor.enphase_envoy_current_power_production`) |
 | `consumption_entity_id` | Your whole-home consumption sensor (e.g. `sensor.enphase_envoy_home_power_consumption`) |
 | `grid_entity_id` | Your grid power sensor (e.g. `sensor.grid_power`). Positive = importing, negative = exporting |
+| `forecast_entity_id` | Optional solar power forecast sensor (e.g. `sensor.solcast_pv_forecast_power_now` or `sensor.power_production_now`) |
 
 ### Strategy Selection
 
 | What you have | What to set |
 |---|---|
 | Solar + consumption sensors | `solar_entity_id` + `consumption_entity_id` (recommended — most accurate) |
+| Solar + consumption + forecast | Set all three — forecast is used only while live solar is unavailable or stale |
 | Grid power sensor only | `grid_entity_id` (simplest) |
-| All three | Set all three — controller cross-validates |
+| All sensors | Set all — controller cross-validates live solar and consumption |
 
 When solar + consumption are both set, the controller calculates surplus as
-`solar − consumption`. If only grid is set, it uses the grid sign directly.
+`solar − consumption`. If live solar is unavailable or stale and
+`forecast_entity_id` is set, it falls back to `forecast − consumption`. This
+fallback still requires `consumption_entity_id`; otherwise the controller uses
+grid power. Forecast solar power is a prediction, so keep live solar metering
+as the primary input when it is available. If only grid is set, it uses the
+grid sign directly.
 
 ### Common Entity IDs
 
