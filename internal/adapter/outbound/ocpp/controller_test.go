@@ -242,6 +242,38 @@ func TestController_MultiSourceSurplus(t *testing.T) {
 	}
 }
 
+func TestController_ForecastFallbackProfile(t *testing.T) {
+	cmd := mocks.NewMockChargerCommander()
+	cr := mocks.NewMockChargerRepository()
+	cr.Chargers["CHG-001"] = charger.Charger{ID: "CHG-001", Online: true}
+	cr.Connectors["CHG-001"] = []charger.Connector{
+		{ChargerID: "CHG-001", ConnectorID: 1, Status: charger.StatusCharging},
+	}
+	grid := mocks.NewMockEnergySource()
+	grid.GridPowerW = 0
+	grid.ForecastPowerW = 4000
+	grid.ForecastAvail = true
+	grid.ConsumptionPowerW = 1000
+	grid.ConsumptionAvail = true
+	grid.SolarAvail = false
+	grid.Stale = false
+	pub := mocks.NewMockEventPublisher()
+
+	ctrl := newTestController(t, cmd, cr, grid, pub)
+	ctrl.tick(context.Background())
+
+	if len(cmd.SetChargingProfileCalls) != 1 {
+		t.Fatalf("SetChargingProfileCalls = %d, want 1", len(cmd.SetChargingProfileCalls))
+	}
+	call := cmd.SetChargingProfileCalls[0]
+	if call.LimitAmps != 13 {
+		t.Errorf("SetChargingProfile(%s, %d, %d), want LimitAmps = 13 (4000-1000)/230", call.ChargerID, call.ConnectorID, call.LimitAmps)
+	}
+	if len(pub.CurrentPublished) != 1 || pub.CurrentPublished[0].Amps != 13 {
+		t.Errorf("CurrentPublished = %+v, want one publish at 13A", pub.CurrentPublished)
+	}
+}
+
 func TestController_SolarNotAvailable_GridFallback(t *testing.T) {
 	cmd := mocks.NewMockChargerCommander()
 	cr := mocks.NewMockChargerRepository()

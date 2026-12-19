@@ -285,6 +285,81 @@ func TestCompute_SolarBelowConsumption_StopsDebounced(t *testing.T) {
 	}
 }
 
+func TestCompute_ForecastFallback(t *testing.T) {
+	c := NewCalculator(6, 32, 230.0)
+
+	r := c.Compute("ABB-001", MeterSample{
+		ForecastSolarW:       5000,
+		ConsumptionPowerW:    1000,
+		GridPowerW:           0,
+		ForecastAvailable:    true,
+		ConsumptionAvailable: true,
+		SolarAvailable:       false,
+	})
+	if r.LimitAmps != 17 {
+		t.Errorf("Compute(forecast 5000-1000) = %d, want 17 (4000/230)", r.LimitAmps)
+	}
+	if r.Reason != "solar forecast adjusted (forecast-consumption)" {
+		t.Errorf("Reason = %q, want %q", r.Reason, "solar forecast adjusted (forecast-consumption)")
+	}
+}
+
+func TestCompute_LiveSolarPrecedesForecast(t *testing.T) {
+	c := NewCalculator(6, 32, 230.0)
+
+	r := c.Compute("ABB-001", MeterSample{
+		SolarPowerW:          3000,
+		ForecastSolarW:       6000,
+		ConsumptionPowerW:    1000,
+		GridPowerW:           0,
+		SolarAvailable:       true,
+		ForecastAvailable:    true,
+		ConsumptionAvailable: true,
+	})
+	if r.LimitAmps != 8 {
+		t.Errorf("Compute(live solar 3000-1000) = %d, want 8 (2000/230)", r.LimitAmps)
+	}
+	if r.Reason != "solar surplus adjusted (solar-consumption)" {
+		t.Errorf("Reason = %q, want %q", r.Reason, "solar surplus adjusted (solar-consumption)")
+	}
+}
+
+func TestCompute_ForecastWithoutConsumption_FallsBackToGrid(t *testing.T) {
+	c := NewCalculator(6, 32, 230.0)
+
+	r := c.Compute("ABB-001", MeterSample{
+		ForecastSolarW:   5000,
+		ForecastAvailable: true,
+		GridPowerW:       -4000,
+		SolarAvailable:    false,
+	})
+	if r.LimitAmps != 17 {
+		t.Errorf("Compute(grid=-4000 fallback) = %d, want 17", r.LimitAmps)
+	}
+	if r.Reason != "solar surplus adjusted (grid fallback)" {
+		t.Errorf("Reason = %q, want %q", r.Reason, "solar surplus adjusted (grid fallback)")
+	}
+}
+
+func TestCompute_ForecastBelowConsumption_StopsDebounced(t *testing.T) {
+	c := NewCalculator(6, 32, 230.0)
+
+	sample := MeterSample{
+		ForecastSolarW:       1000,
+		ConsumptionPowerW:    2000,
+		GridPowerW:           1000,
+		ForecastAvailable:    true,
+		ConsumptionAvailable: true,
+		SolarAvailable:       false,
+	}
+	for i := 0; i < stopConfirmTicks; i++ {
+		r := c.Compute("ABB-001", sample)
+		if i == stopConfirmTicks-1 && (!r.ShouldStop || r.LimitAmps != 6) {
+			t.Errorf("tick %d: got amps=%d stop=%v, want 6/true", i+1, r.LimitAmps, r.ShouldStop)
+		}
+	}
+}
+
 func TestCrossValidationDrift_Agreement(t *testing.T) {
 	sample := MeterSample{
 		SolarPowerW:          5000,
@@ -353,6 +428,16 @@ func TestHasSensorDrift_False(t *testing.T) {
 				SolarPowerW:    4000,
 				SolarAvailable: true,
 				GridPowerW:     0,
+			},
+		},
+		{
+			name: "forecast available without live solar",
+			sample: MeterSample{
+				ForecastSolarW:       8000,
+				ConsumptionPowerW:    1000,
+				ForecastAvailable:    true,
+				ConsumptionAvailable: true,
+				GridPowerW:           3000,
 			},
 		},
 	}
