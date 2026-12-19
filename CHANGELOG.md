@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.1](https://github.com/CTM-Labs/panya-charge-oss/compare/v0.7.0...v0.7.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **ci:** sync site release metadata after version bump ([#88](https://github.com/CTM-Labs/panya-charge-oss/issues/88)) ([b941593](https://github.com/CTM-Labs/panya-charge-oss/commit/b941593c59f3aa576e7d4ee2bbe79095c68df695))
+* **savings:** attribute session energy from meterStart and meterStop ([#90](https://github.com/CTM-Labs/panya-charge-oss/issues/90)) ([920eb25](https://github.com/CTM-Labs/panya-charge-oss/commit/920eb256d1a9a4937fe5c7f57dcd60795a6c49ab))
+
 ## [0.7.0](https://github.com/CTM-Labs/panya-charge-oss/compare/v0.6.0...v0.7.0) (2026-12-19)
 
 
