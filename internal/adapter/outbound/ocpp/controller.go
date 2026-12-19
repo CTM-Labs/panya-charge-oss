@@ -603,13 +603,15 @@ func (c *Controller) logStartFailure(source, chargerID string, connectorID int, 
 func (c *Controller) collectMeterSample() (smartcharging.MeterSample, float64) {
 	gridW := c.energySource.GetGridPowerW()
 
+	solarAvailable := c.energySource.IsSolarAvailable(c.staleTimeout)
 	solarW := 0.0
-	if c.energySource.IsSolarAvailable(c.staleTimeout) {
+	if solarAvailable {
 		solarW = c.energySource.GetSolarPowerW()
 	}
 
+	consumptionAvailable := c.energySource.IsConsumptionAvailable(c.staleTimeout)
 	consumptionW := 0.0
-	if c.energySource.IsConsumptionAvailable(c.staleTimeout) {
+	if consumptionAvailable {
 		consumptionW = c.energySource.GetConsumptionPowerW()
 	}
 
@@ -619,9 +621,11 @@ func (c *Controller) collectMeterSample() (smartcharging.MeterSample, float64) {
 	}
 
 	return smartcharging.MeterSample{
-		GridPowerW:        gridW,
-		SolarPowerW:       solarW,
-		ConsumptionPowerW: consumptionW,
+		GridPowerW:           gridW,
+		SolarPowerW:          solarW,
+		ConsumptionPowerW:    consumptionW,
+		SolarAvailable:       solarAvailable,
+		ConsumptionAvailable: consumptionAvailable,
 	}, surplusW
 }
 

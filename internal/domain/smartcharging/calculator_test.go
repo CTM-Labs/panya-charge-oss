@@ -207,9 +207,11 @@ func TestCompute_SolarSurplusPrimary(t *testing.T) {
 	c := NewCalculator(6, 32, 230.0)
 
 	r := c.Compute("ABB-001", MeterSample{
-		SolarPowerW:       5000,
-		ConsumptionPowerW: 1000,
-		GridPowerW:        0,
+		SolarPowerW:          5000,
+		ConsumptionPowerW:    1000,
+		GridPowerW:           0,
+		SolarAvailable:       true,
+		ConsumptionAvailable: true,
 	})
 	if r.LimitAmps != 17 {
 		t.Errorf("Compute(5000-1000) = %d, want 17 (4000/230)", r.LimitAmps)
@@ -233,22 +235,63 @@ func TestCompute_GridFallback(t *testing.T) {
 	}
 }
 
-func TestCompute_SolarOnly_PartialSource(t *testing.T) {
+func TestCompute_SolarOnly_PartialSource_FallsBackToGrid(t *testing.T) {
 	c := NewCalculator(6, 32, 230.0)
 
+	// Solar is fresh but consumption is missing: solar production alone does
+	// not tell us how much remains after house load, so use grid fallback.
 	r := c.Compute("ABB-001", MeterSample{
-		SolarPowerW: 3000,
+		SolarPowerW:    3000,
+		SolarAvailable: true,
+		GridPowerW:     -2000,
+	})
+	if r.LimitAmps != 8 {
+		t.Errorf("Compute(grid=-2000 fallback) = %d, want 8 (2000/230)", r.LimitAmps)
+	}
+}
+
+func TestCompute_NonExportSolar_UsesSolarMinusConsumption(t *testing.T) {
+	c := NewCalculator(6, 32, 230.0)
+
+	// Grid never goes negative (no export); solar - consumption still finds
+	// the remaining solar available for the EV.
+	r := c.Compute("ABB-001", MeterSample{
+		SolarPowerW:          5000,
+		ConsumptionPowerW:    2000,
+		GridPowerW:           0,
+		SolarAvailable:       true,
+		ConsumptionAvailable: true,
 	})
 	if r.LimitAmps != 13 {
-		t.Errorf("Compute(3000-0) = %d, want 13 (3000/230)", r.LimitAmps)
+		t.Errorf("Compute(5000-2000) = %d, want 13 (3000/230)", r.LimitAmps)
+	}
+}
+
+func TestCompute_SolarBelowConsumption_StopsDebounced(t *testing.T) {
+	c := NewCalculator(6, 32, 230.0)
+
+	sample := MeterSample{
+		SolarPowerW:          1000,
+		ConsumptionPowerW:    2000,
+		GridPowerW:           1000, // importing remainder, no export
+		SolarAvailable:       true,
+		ConsumptionAvailable: true,
+	}
+	for i := 0; i < stopConfirmTicks; i++ {
+		r := c.Compute("ABB-001", sample)
+		if i == stopConfirmTicks-1 && (!r.ShouldStop || r.LimitAmps != 6) {
+			t.Errorf("tick %d: got amps=%d stop=%v, want 6/true", i+1, r.LimitAmps, r.ShouldStop)
+		}
 	}
 }
 
 func TestCrossValidationDrift_Agreement(t *testing.T) {
 	sample := MeterSample{
-		SolarPowerW:       5000,
-		ConsumptionPowerW: 1000,
-		GridPowerW:        -4000,
+		SolarPowerW:          5000,
+		ConsumptionPowerW:    1000,
+		GridPowerW:           -4000,
+		SolarAvailable:       true,
+		ConsumptionAvailable: true,
 	}
 	drift := CrossValidationDrift(sample)
 	if drift != 0 {
@@ -258,9 +301,11 @@ func TestCrossValidationDrift_Agreement(t *testing.T) {
 
 func TestCrossValidationDrift_SensorDrift(t *testing.T) {
 	sample := MeterSample{
-		SolarPowerW:       5000,
-		ConsumptionPowerW: 1000,
-		GridPowerW:        1000,
+		SolarPowerW:          5000,
+		ConsumptionPowerW:    1000,
+		GridPowerW:           1000,
+		SolarAvailable:       true,
+		ConsumptionAvailable: true,
 	}
 	drift := CrossValidationDrift(sample)
 	if drift <= 500 {
@@ -270,9 +315,11 @@ func TestCrossValidationDrift_SensorDrift(t *testing.T) {
 
 func TestHasSensorDrift_True(t *testing.T) {
 	sample := MeterSample{
-		SolarPowerW:       8000,
-		ConsumptionPowerW: 2000,
-		GridPowerW:        3000,
+		SolarPowerW:          8000,
+		ConsumptionPowerW:    2000,
+		GridPowerW:           3000,
+		SolarAvailable:       true,
+		ConsumptionAvailable: true,
 	}
 	if !HasSensorDrift(sample) {
 		t.Error("HasSensorDrift() = false, want true (drift = 9000 > 500)")
@@ -287,15 +334,25 @@ func TestHasSensorDrift_False(t *testing.T) {
 		{
 			name: "sources agree",
 			sample: MeterSample{
-				SolarPowerW:       4000,
-				ConsumptionPowerW: 1000,
-				GridPowerW:        -3000,
+				SolarPowerW:          4000,
+				ConsumptionPowerW:    1000,
+				GridPowerW:           -3000,
+				SolarAvailable:       true,
+				ConsumptionAvailable: true,
 			},
 		},
 		{
 			name: "only grid available",
 			sample: MeterSample{
 				GridPowerW: -4000,
+			},
+		},
+		{
+			name: "partial solar without consumption",
+			sample: MeterSample{
+				SolarPowerW:    4000,
+				SolarAvailable: true,
+				GridPowerW:     0,
 			},
 		},
 	}
