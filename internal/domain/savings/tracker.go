@@ -177,6 +177,15 @@ func NewTracker(tariff Tariff, gridNow func() float64, gridFresh func() bool, no
 	return t
 }
 
+// OnSessionStart seeds the charger register with the transaction's starting
+// meter value, so the first MeterValue delta is attributed to the session
+// instead of discarded as a lifetime register.
+func (t *Tracker) OnSessionStart(chargerID string, meterStartWh float64) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.lastRegisterWh[chargerID] = meterStartWh
+}
+
 // OnMeter records a cumulative meter register reading (Wh) for a charger.
 // The delta since the last register is attributed to solar or grid and added
 // to the charger's session totals and the month totals.
@@ -201,11 +210,44 @@ func (t *Tracker) OnMeter(chargerID string, registerWh float64) {
 		delta = registerWh
 	}
 	t.lastRegisterWh[chargerID] = registerWh
-	if delta <= 0 {
+	t.attributeLocked(chargerID, delta, at)
+}
+
+// OnSessionEnd attributes any energy between the last meter reading and the
+// transaction's meterStop, then finalizes the charger's session totals and
+// resets its session entry. Month totals keep accumulating. Returns the
+// finalized session (zero value if the charger had no recorded energy).
+func (t *Tracker) OnSessionEnd(chargerID string, meterStopWh float64) Totals {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	at := t.now()
+	t.rolloverLocked(at)
+
+	if last, seen := t.lastRegisterWh[chargerID]; seen {
+		delta := meterStopWh - last
+		if meterStopWh < last {
+			delta = meterStopWh
+		}
+		t.lastRegisterWh[chargerID] = meterStopWh
+		t.attributeLocked(chargerID, delta, at)
+	}
+
+	sess := t.session[chargerID]
+	delete(t.session, chargerID)
+	if sess.SolarKWh > 0 || sess.GridKWh > 0 {
+		t.lastSession[chargerID] = sess
+	}
+	return t.withCurrency(sess)
+}
+
+// Caller must hold t.mu.
+func (t *Tracker) attributeLocked(chargerID string, deltaWh float64, at time.Time) {
+	if deltaWh <= 0 {
 		return
 	}
 
-	kWh := delta / 1000.0
+	kWh := deltaWh / 1000.0
 	isSolar := t.gridNow() <= 0 && t.gridFresh()
 	rate := t.tariff.GridPriceAt(at)
 
@@ -224,23 +266,6 @@ func (t *Tracker) OnMeter(chargerID string, registerWh float64) {
 	t.month.Savings += savings
 	sess.Currency = t.tariff.Currency
 	t.session[chargerID] = sess
-}
-
-// OnSessionEnd finalizes the charger's session totals and resets its session
-// entry. Month totals keep accumulating. Returns the finalized session
-// (zero value if the charger had no recorded energy).
-func (t *Tracker) OnSessionEnd(chargerID string) Totals {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	t.rolloverLocked(t.now())
-
-	sess := t.session[chargerID]
-	delete(t.session, chargerID)
-	if sess.SolarKWh > 0 || sess.GridKWh > 0 {
-		t.lastSession[chargerID] = sess
-	}
-	return t.withCurrency(sess)
 }
 
 // Session returns the charger's active session totals, or the last finished

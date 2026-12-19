@@ -128,7 +128,7 @@ func TestSessionEnd_ResetsSessionNotMonth(t *testing.T) {
 
 	tr.OnMeter("C1", 0)
 	tr.OnMeter("C1", 1000)
-	final := tr.OnSessionEnd("C1")
+	final := tr.OnSessionEnd("C1", 1000)
 	if final.GridKWh != 1.0 {
 		t.Errorf("finalized GridKWh = %v, want 1.0", final.GridKWh)
 	}
@@ -161,7 +161,7 @@ func TestSessionEnd_LastSessionReported(t *testing.T) {
 
 	tr.OnMeter("C1", 0)
 	tr.OnMeter("C1", 2000)
-	tr.OnSessionEnd("C1")
+	tr.OnSessionEnd("C1", 2000)
 
 	if s := tr.Session("C1"); s.GridKWh != 2.0 {
 		t.Errorf("Session after end = GridKWh %v, want 2.0 (last finished session)", s.GridKWh)
@@ -230,6 +230,65 @@ func TestFirstSighting_SeedsRegisterWithoutAttributing(t *testing.T) {
 	sess = tr.Session("C1")
 	if sess.GridKWh != 1.0 {
 		t.Errorf("GridKWh = %v, want 1.0 (only the delta after seeding counts)", sess.GridKWh)
+	}
+}
+
+func TestSessionStart_AttributesFirstMeterDelta(t *testing.T) {
+	tr := trackerAt(Tariff{GridPricePerKWh: 4.2, ExportPricePerKWh: 2.2, Currency: "THB"},
+		func() float64 { return -4140 }, func() bool { return true })
+
+	// Transaction starts at 0 Wh; the first MeterValue reports the energy
+	// delivered during the session. That delta must be attributed, not seeded.
+	tr.OnSessionStart("C1", 0)
+	tr.OnMeter("C1", 11040)
+
+	sess := tr.Session("C1")
+	if sess.SolarKWh != 11.04 {
+		t.Errorf("SolarKWh = %v, want 11.04 (meterStart→first MeterValue delta)", sess.SolarKWh)
+	}
+	if !moneyClose(sess.Savings, 11.04*2.0) {
+		t.Errorf("Session Savings = %v, want %v", sess.Savings, 11.04*2.0)
+	}
+}
+
+func TestSessionStart_UsesLifetimeMeterStartAsBaseline(t *testing.T) {
+	gridNow, gridFresh := gridBusy()
+	tr := trackerAt(Tariff{GridPricePerKWh: 4.2, ExportPricePerKWh: 2.2, Currency: "THB"}, gridNow, gridFresh)
+
+	tr.OnSessionStart("C1", 4321000)
+	tr.OnMeter("C1", 4322000)
+
+	if sess := tr.Session("C1"); sess.GridKWh != 1.0 {
+		t.Errorf("GridKWh = %v, want 1.0 (first MeterValue delta from meterStart)", sess.GridKWh)
+	}
+}
+
+func TestSessionEnd_AttributesMeterStopDelta(t *testing.T) {
+	tr := trackerAt(Tariff{GridPricePerKWh: 4.2, ExportPricePerKWh: 2.2, Currency: "THB"},
+		func() float64 { return -4140 }, func() bool { return true })
+
+	tr.OnSessionStart("C1", 1000)
+	tr.OnMeter("C1", 2000)               // 1 kWh attributed at first meter reading
+	final := tr.OnSessionEnd("C1", 2500) // 0.5 kWh remaining to meterStop
+
+	if final.SolarKWh != 1.5 {
+		t.Errorf("finalized SolarKWh = %v, want 1.5", final.SolarKWh)
+	}
+	if !moneyClose(final.Savings, 1.5*2.0) {
+		t.Errorf("finalized Savings = %v, want %v", final.Savings, 1.5*2.0)
+	}
+}
+
+func TestSessionEnd_MeterStopAtLastReadingDoesNotDoubleCount(t *testing.T) {
+	gridNow, gridFresh := gridBusy()
+	tr := trackerAt(Tariff{GridPricePerKWh: 4.2, ExportPricePerKWh: 2.2, Currency: "THB"}, gridNow, gridFresh)
+
+	tr.OnSessionStart("C1", 0)
+	tr.OnMeter("C1", 1000)
+	final := tr.OnSessionEnd("C1", 1000)
+
+	if final.GridKWh != 1.0 {
+		t.Errorf("finalized GridKWh = %v, want 1.0 (no extra energy at meterStop)", final.GridKWh)
 	}
 }
 
