@@ -41,6 +41,9 @@ configuration:
   tariff_currency:
     name: สกุลเงินของราคาไฟฟ้า
     description: รหัสสกุลเงินของราคาไฟฟ้า เช่น THB
+  tariff_tou_windows:
+    name: ช่วงราคาไฟฟ้าแบบ Time-of-Use
+    description: "ช่วงราคาไฟฟ้าโดยใช้รูปแบบ HH:MM-HH:MM=ราคา คั่นด้วยเครื่องหมายคอมมา เช่น 22:00-06:00=2.80,06:00-22:00=4.20 ใช้เวลาเขตจาก schedule_timezone เว้นว่างไว้เพื่อใช้ tariff_grid_price ตลอดวัน"
   grid_entity_id:
     name: รหัสเอนทิตีกำลังไฟฟ้าของกริด
     description: รหัสเอนทิตีกำลังไฟฟ้าของกริด เช่น sensor.grid_power ค่าบวกหมายถึงนำเข้า ค่าลบหมายถึงส่งออก (พลังงานส่วนเกิน)

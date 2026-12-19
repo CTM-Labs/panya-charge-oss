@@ -1,25 +1,135 @@
-// Package savings estimates the money saved by solar-charged energy.
+// Package savings estimates the money saved by charging, attributing meter
+// deltas to solar or grid energy and pricing them with the tariff active at
+// the time of charging.
 //
 // Attribution rule: a meter delta counts as solar energy when the grid is
 // drawing zero or exporting (grid power <= 0) AND the grid reading is fresh;
-// otherwise it counts as grid energy. Savings per kWh = grid retail price −
-// solar export (buyback) price: every solar kWh avoids buying one at retail
-// but forgoes selling it back.
+// otherwise it counts as grid energy.
+//
+// Savings rule:
+//   - Solar kWh saves the avoided grid import minus the forgone export:
+//     solar kWh × (active grid rate − export price).
+//   - Grid kWh is measured against the baseline/default grid price:
+//     grid kWh × (baseline grid price − active grid rate). Charging in a
+//     cheaper tariff window saves money; charging at the baseline saves zero.
 package savings
 
 import (
+	"fmt"
+	"strings"
 	"sync"
 	"time"
+
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/smartcharging"
 )
 
-// Tariff holds the electricity prices used for savings estimation.
+// TariffWindow is a time-of-day window with its own grid price. Start is
+// inclusive and end is exclusive. When start is later than end the window
+// crosses midnight.
+type TariffWindow struct {
+	Start       string
+	End         string
+	PricePerKWh float64
+}
+
+type tariffWindow struct {
+	startMin    int
+	endMin      int
+	pricePerKWh float64
+}
+
+// Tariff holds the electricity prices used for savings estimation. GridPricePerKWh
+// is both the rate outside every configured window and the baseline for grid
+// charging savings.
 type Tariff struct {
 	GridPricePerKWh   float64
 	ExportPricePerKWh float64
 	Currency          string
+
+	loc     *time.Location
+	windows []tariffWindow
 }
 
-// Totals holds attributed energy and the money saved on the solar part.
+// NewTariff parses tariff windows and validates the tariff. Windows use the
+// configured schedule timezone. Windows are checked in order; the first match
+// wins and times outside every window use GridPricePerKWh.
+func NewTariff(gridPricePerKWh, exportPricePerKWh float64, currency, timezone string, windows []TariffWindow) (Tariff, error) {
+	if gridPricePerKWh < 0 || exportPricePerKWh < 0 {
+		return Tariff{}, fmt.Errorf("tariff prices must be >= 0, got grid %f export %f", gridPricePerKWh, exportPricePerKWh)
+	}
+	if currency == "" {
+		return Tariff{}, fmt.Errorf("currency must not be empty")
+	}
+
+	var loc *time.Location
+	tz := strings.TrimSpace(timezone)
+	if tz != "" {
+		l, err := time.LoadLocation(tz)
+		if err == nil {
+			loc = l
+		} else if len(windows) > 0 {
+			return Tariff{}, fmt.Errorf("invalid schedule timezone %q for tariff windows: %w", tz, err)
+		}
+	}
+
+	parsed := make([]tariffWindow, 0, len(windows))
+	for i, w := range windows {
+		startMin, err := smartcharging.ParseMinutesOfDay(w.Start)
+		if err != nil {
+			return Tariff{}, fmt.Errorf("tariff window %d start: %w", i+1, err)
+		}
+		endMin, err := smartcharging.ParseMinutesOfDay(w.End)
+		if err != nil {
+			return Tariff{}, fmt.Errorf("tariff window %d end: %w", i+1, err)
+		}
+		if startMin == endMin {
+			return Tariff{}, fmt.Errorf("tariff window %d start %q and end %q must differ", i+1, w.Start, w.End)
+		}
+		if w.PricePerKWh < 0 {
+			return Tariff{}, fmt.Errorf("tariff window %d price must be >= 0, got %f", i+1, w.PricePerKWh)
+		}
+		parsed = append(parsed, tariffWindow{startMin: startMin, endMin: endMin, pricePerKWh: w.PricePerKWh})
+	}
+	if len(parsed) > 0 && loc == nil {
+		return Tariff{}, fmt.Errorf("charging.schedule.timezone is required for tariff windows")
+	}
+
+	return Tariff{
+		GridPricePerKWh:   gridPricePerKWh,
+		ExportPricePerKWh: exportPricePerKWh,
+		Currency:          currency,
+		loc:               loc,
+		windows:           parsed,
+	}, nil
+}
+
+// GridPriceAt returns the grid price active at t, falling back to the baseline
+// grid price outside every window.
+func (t Tariff) GridPriceAt(at time.Time) float64 {
+	if len(t.windows) == 0 {
+		return t.GridPricePerKWh
+	}
+	loc := at
+	if t.loc != nil {
+		loc = at.In(t.loc)
+	}
+	minute := loc.Hour()*60 + loc.Minute()
+	for _, w := range t.windows {
+		if w.inWindow(minute) {
+			return w.pricePerKWh
+		}
+	}
+	return t.GridPricePerKWh
+}
+
+func (w tariffWindow) inWindow(minute int) bool {
+	if w.startMin < w.endMin {
+		return minute >= w.startMin && minute < w.endMin
+	}
+	return minute >= w.startMin || minute < w.endMin
+}
+
+// Totals holds attributed energy and the money saved on all charging.
 type Totals struct {
 	SolarKWh float64
 	GridKWh  float64
@@ -43,21 +153,28 @@ type Tracker struct {
 
 	gridNow   func() float64
 	gridFresh func() bool
+	now       func() time.Time
 }
 
 // NewTracker returns a Tracker using tariff for savings math. gridNow returns
 // current grid power in watts (negative = exporting); gridFresh reports
-// whether that reading is current.
-func NewTracker(tariff Tariff, gridNow func() float64, gridFresh func() bool) *Tracker {
-	return &Tracker{
+// whether that reading is current; now returns the charge time used for tariff
+// windows and month rollover.
+func NewTracker(tariff Tariff, gridNow func() float64, gridFresh func() bool, now func() time.Time) *Tracker {
+	if now == nil {
+		now = time.Now
+	}
+	t := &Tracker{
 		tariff:         tariff,
 		lastRegisterWh: make(map[string]float64),
 		session:        make(map[string]Totals),
 		lastSession:    make(map[string]Totals),
-		monthKey:       currentMonthKey(),
 		gridNow:        gridNow,
 		gridFresh:      gridFresh,
+		now:            now,
 	}
+	t.monthKey = t.monthKeyAt(now())
+	return t
 }
 
 // OnMeter records a cumulative meter register reading (Wh) for a charger.
@@ -67,7 +184,8 @@ func (t *Tracker) OnMeter(chargerID string, registerWh float64) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	t.rolloverLocked()
+	at := t.now()
+	t.rolloverLocked(at)
 
 	last, seen := t.lastRegisterWh[chargerID]
 	if !seen {
@@ -89,15 +207,21 @@ func (t *Tracker) OnMeter(chargerID string, registerWh float64) {
 
 	kWh := delta / 1000.0
 	isSolar := t.gridNow() <= 0 && t.gridFresh()
+	rate := t.tariff.GridPriceAt(at)
 
 	sess := t.session[chargerID]
+	var savings float64
 	if isSolar {
 		sess.SolarKWh += kWh
 		t.month.SolarKWh += kWh
+		savings = kWh * (rate - t.tariff.ExportPricePerKWh)
 	} else {
 		sess.GridKWh += kWh
 		t.month.GridKWh += kWh
+		savings = kWh * (t.tariff.GridPricePerKWh - rate)
 	}
+	sess.Savings += savings
+	t.month.Savings += savings
 	sess.Currency = t.tariff.Currency
 	t.session[chargerID] = sess
 }
@@ -109,14 +233,14 @@ func (t *Tracker) OnSessionEnd(chargerID string) Totals {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	t.rolloverLocked()
+	t.rolloverLocked(t.now())
 
 	sess := t.session[chargerID]
 	delete(t.session, chargerID)
 	if sess.SolarKWh > 0 || sess.GridKWh > 0 {
 		t.lastSession[chargerID] = sess
 	}
-	return t.withSavings(sess)
+	return t.withCurrency(sess)
 }
 
 // Session returns the charger's active session totals, or the last finished
@@ -129,7 +253,7 @@ func (t *Tracker) Session(chargerID string) Totals {
 	if sess.SolarKWh == 0 && sess.GridKWh == 0 {
 		sess = t.lastSession[chargerID]
 	}
-	return t.withSavings(sess)
+	return t.withCurrency(sess)
 }
 
 // Month returns the current calendar month's totals.
@@ -137,25 +261,27 @@ func (t *Tracker) Month() Totals {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	t.rolloverLocked()
-	return t.withSavings(t.month)
+	t.rolloverLocked(t.now())
+	return t.withCurrency(t.month)
 }
 
-func (t *Tracker) withSavings(tot Totals) Totals {
-	tot.Savings = tot.SolarKWh * (t.tariff.GridPricePerKWh - t.tariff.ExportPricePerKWh)
+func (t *Tracker) withCurrency(tot Totals) Totals {
 	tot.Currency = t.tariff.Currency
 	return tot
 }
 
 // Caller must hold t.mu.
-func (t *Tracker) rolloverLocked() {
-	key := currentMonthKey()
+func (t *Tracker) rolloverLocked(at time.Time) {
+	key := t.monthKeyAt(at)
 	if key != t.monthKey {
 		t.monthKey = key
 		t.month = Totals{}
 	}
 }
 
-func currentMonthKey() string {
-	return time.Now().Format("2006-01")
+func (t *Tracker) monthKeyAt(at time.Time) string {
+	if t.tariff.loc != nil {
+		at = at.In(t.tariff.loc)
+	}
+	return at.Format("2006-01")
 }

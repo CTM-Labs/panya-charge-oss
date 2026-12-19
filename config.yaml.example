@@ -42,9 +42,18 @@ charging:
     amps: 0                    # current limit inside the window; 0 uses max_amps
 
 tariff:
-  grid_price_per_kwh: 4.20    # retail electricity price (MEA residential rate)
+  grid_price_per_kwh: 4.20    # baseline/default retail electricity price (MEA residential rate)
   export_price_per_kwh: 2.20  # price you'd get selling that kWh back (solar buyback)
   currency: "THB"             # currency code shown on savings sensors
+  # Time-of-use windows use charging.schedule.timezone. Start inclusive, end exclusive;
+  # overnight windows cross midnight. Times outside all windows use grid_price_per_kwh.
+  # tou_windows:
+  #   - start: "06:00"
+  #     end: "22:00"
+  #     price_per_kwh: 4.20
+  #   - start: "22:00"
+  #     end: "06:00"
+  #     price_per_kwh: 2.80
 
 # Energy entity IDs for smart charging — optional, read directly via HA Supervisor API
 # energy:

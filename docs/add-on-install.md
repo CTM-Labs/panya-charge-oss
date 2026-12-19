@@ -126,6 +126,46 @@ as the car charges, and the charge can then cycle between stopped and
 charging. See the [Home Assistant Guide](home-assistant.md) for when that
 happens and for the full behaviour.
 
+### Tariff and Savings
+
+These options set the prices used by the **Session Savings** and **Monthly Savings** sensors.
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `tariff_grid_price` | `4.2` | Baseline/default grid electricity price per kWh. Also the rate outside every TOU window |
+| `tariff_export_price` | `2.2` | Export electricity price per kWh |
+| `tariff_currency` | `THB` | Currency code shown on the savings sensors and status page |
+| `tariff_tou_windows` | *(empty)* | Comma-separated time-of-use windows as `HH:MM-HH:MM=price`, e.g. `22:00-06:00=2.80,06:00-22:00=4.20`. Uses `schedule_timezone`. Leave empty to use `tariff_grid_price` all day |
+
+Solar savings per kWh are the active grid rate minus the export price. Grid charging savings per kWh are the baseline `tariff_grid_price` minus the active grid rate. Charging in a cheaper TOU window shows positive savings, charging at the baseline shows zero, and charging in a window priced above the baseline shows a negative saving.
+
+TOU windows use the timezone from `schedule_timezone` (for example `Asia/Bangkok`), so set `schedule_timezone` when you configure windows even if scheduled charging is disabled. Start is inclusive and end is exclusive. A window with start later than end crosses midnight. Windows are checked in order and the first match wins. Times outside every window use `tariff_grid_price`. Month totals reset at the start of each calendar month in that timezone.
+
+In YAML the windows are a list:
+
+```yaml
+charging:
+  schedule:
+    timezone: Asia/Bangkok
+tariff:
+  grid_price_per_kwh: 4.20
+  export_price_per_kwh: 2.20
+  currency: "THB"
+  tou_windows:
+    - start: "06:00"
+      end: "22:00"
+      price_per_kwh: 4.20
+    - start: "22:00"
+      end: "06:00"
+      price_per_kwh: 2.80
+```
+
+The same windows can be set with the environment variable:
+
+```bash
+PANYA_TARIFF_TOU_WINDOWS="22:00-06:00=2.80,06:00-22:00=4.20"
+```
+
 ### Energy Entity IDs (Smart Charging)
 
 These entity IDs feed power data into the smart charging controller. The

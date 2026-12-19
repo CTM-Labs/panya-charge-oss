@@ -35,6 +35,7 @@ export PANYA_MQTT_DISCONNECT_THRESHOLD_SEC="$(opt '.disconnect_threshold_sec')"
 export PANYA_TARIFF_GRID_PRICE_PER_KWH="$(opt '.tariff_grid_price')"
 export PANYA_TARIFF_EXPORT_PRICE_PER_KWH="$(opt '.tariff_export_price')"
 export PANYA_TARIFF_CURRENCY="$(opt '.tariff_currency')"
+export PANYA_TARIFF_TOU_WINDOWS="$(opt '.tariff_tou_windows')"
 
 MQTT_BROKER_OPT="$(opt '.mqtt_broker')"
 

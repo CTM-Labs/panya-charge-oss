@@ -120,9 +120,9 @@ func TestAuthMiddleware(t *testing.T) {
 
 func TestSubtleValidate(t *testing.T) {
 	tests := []struct {
-		name   string
-		a, b   string
-		want   bool
+		name string
+		a, b string
+		want bool
 	}{
 		{name: "empty_a", a: "", b: "x", want: false},
 		{name: "empty_b", a: "x", b: "", want: false},
@@ -263,13 +263,44 @@ func TestHandleStatusShowsFullOCPPURL(t *testing.T) {
 
 type stubStatusProvider struct{}
 
-func (stubStatusProvider) Chargers() []csms.ChargerInfo { return nil }
-func (stubStatusProvider) MQTTStatus() (bool, string) { return true, "tcp://localhost:1883" }
+func (stubStatusProvider) Chargers() []csms.ChargerInfo      { return nil }
+func (stubStatusProvider) MQTTStatus() (bool, string)        { return true, "tcp://localhost:1883" }
 func (stubStatusProvider) ChargingState() csms.ChargingState { return csms.ChargingState{} }
 func (stubStatusProvider) Savings() csms.SavingsInfo {
 	return csms.SavingsInfo{
 		SessionSolarKWh: 2.5, SessionGridKWh: 1.5, SessionSavings: 5.0,
 		MonthSolarKWh: 30, MonthGridKWh: 20, MonthSavings: 60, Currency: "THB",
+	}
+}
+
+type currencyStatusProvider struct{ stubStatusProvider }
+
+func (currencyStatusProvider) Savings() csms.SavingsInfo {
+	return csms.SavingsInfo{
+		SessionSolarKWh: 2.5, SessionGridKWh: 1.5, SessionSavings: 8.0,
+		MonthSolarKWh: 30, MonthGridKWh: 20, MonthSavings: 77.50, Currency: "EUR",
+	}
+}
+
+func TestHandleStatusShowsSavingsInConfiguredCurrency(t *testing.T) {
+	t.Parallel()
+
+	cfgPath := setupTestConfig(t)
+	srv := NewServer(cfgPath, ":0", "test-token-32-chars-minimum-xx", true, nil)
+	srv.WithStatus(currencyStatusProvider{}, 8887, "/{ws}")
+
+	req := httptest.NewRequest(http.MethodGet, "/status", nil)
+	rec := httptest.NewRecorder()
+	srv.handleStatus(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{"8.00 EUR", "77.50 EUR"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("status body missing %q; body:\n%s", want, body)
+		}
 	}
 }
 
