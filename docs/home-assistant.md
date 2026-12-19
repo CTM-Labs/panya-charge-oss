@@ -191,6 +191,30 @@ See the [Enphase Envoy Integration Guide](enphase-integration.md) for a detailed
 - **No fresh data for 60s** → falls back to `min_amps` (6A) as a safe state
 - **Start/stop commands** → 180-second contactor cooldown enforced to prevent hardware damage
 
+### Phases and Voltage
+
+The current limit is `floor(surplus W / (phases × voltage))`. Set both in the add-on
+Configuration tab (`phases`, `voltage`, defaults `1` and `230`) or with
+`PANYA_CHARGING_PHASES` and `PANYA_CHARGING_VOLTAGE`.
+
+Set `phases` to the number of phases the car charges on, not the number the charger is
+wired for. A car with a single-phase onboard charger draws from one phase even on a
+three-phase wallbox, so it needs `phases: 1`. A car that charges on three phases needs
+`phases: 3`.
+
+A `phases` value below the car's real phase count makes the limit too high and the car
+imports from the grid. A value above it makes the limit too low and wastes surplus.
+Check the car before you raise the value.
+
+`voltage` is the phase-to-neutral voltage: 230 V in Europe, 120 V in North America. Do
+not use the line-to-line voltage (400 V in Europe).
+
+> **The consumption sensor must exclude the EV.** The controller computes surplus as
+> `solar − consumption`, so the consumption entity must report house load only. If it
+> includes the car's charging power, the surplus reads low and the limit drops. In that
+> case leave `consumption_entity_id` empty and set only `grid_entity_id`: the grid
+> reading already nets the car out.
+
 ### Solar Gate
 
 The solar gate stops charging when solar production drops below a threshold,

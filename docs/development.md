@@ -65,6 +65,8 @@ charging:
   max_amps: 32                  # Type 2 max
   contactor_cooldown_sec: 180   # Safety cooldown
   default_amps: 6               # Initial limit
+  phases: 1                     # Phases the car charges on: 1 or 3
+  voltage: 230                  # Phase-to-neutral voltage in volts
 ```
 
 All values can be overridden via environment variables using the `PANYA_<SECTION>_<KEY>` pattern:

@@ -18,7 +18,7 @@ import (
 
 func newTestController(t *testing.T, cmd *mocks.MockChargerCommander, cr *mocks.MockChargerRepository, grid *mocks.MockEnergySource, pub *mocks.MockEventPublisher) *Controller {
 	t.Helper()
-	calc := smartcharging.NewCalculator(6, 32, 230.0)
+	calc := smartcharging.NewCalculator(6, 32, 230.0, 1)
 	sr := mocks.NewMockSessionRepository()
 	return NewController(cmd, cr, sr, grid, pub, calc, 6, time.Hour, 60*time.Second, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }

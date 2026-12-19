@@ -10,7 +10,7 @@ import (
 
 func TestNew_RejectsMinAmpsBelow6(t *testing.T) {
 	_, err := New(Config{
-		Charging: ChargingConfig{MinAmps: 3, MaxAmps: 32},
+		Charging: config.ChargingConfig{MinAmps: 3, MaxAmps: 32},
 	})
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "min_amps")
@@ -18,7 +18,7 @@ func TestNew_RejectsMinAmpsBelow6(t *testing.T) {
 
 func TestNew_MinAmpsZeroDoesNotError(t *testing.T) {
 	_, err := New(Config{
-		Charging: ChargingConfig{MinAmps: 0, MaxAmps: 32},
+		Charging: config.ChargingConfig{MinAmps: 0, MaxAmps: 32},
 		MQTT:     MQTTConfig{Broker: "tcp://invalid:1"},
 	})
 	if err != nil {
@@ -28,7 +28,7 @@ func TestNew_MinAmpsZeroDoesNotError(t *testing.T) {
 
 func TestNew_RejectsMaxAmpsAbove32(t *testing.T) {
 	_, err := New(Config{
-		Charging: ChargingConfig{MinAmps: 6, MaxAmps: 48},
+		Charging: config.ChargingConfig{MinAmps: 6, MaxAmps: 48},
 	})
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "max_amps")
@@ -41,12 +41,14 @@ func TestNew_AppliesDefaultsBeforeConnection(t *testing.T) {
 	if err != nil {
 		assert.NotContains(t, err.Error(), "min_amps")
 		assert.NotContains(t, err.Error(), "max_amps")
+		assert.NotContains(t, err.Error(), "phases")
+		assert.NotContains(t, err.Error(), "voltage")
 	}
 }
 
 func TestNew_ValidScheduleConfigAccepted(t *testing.T) {
 	_, err := New(Config{
-		Charging: ChargingConfig{
+		Charging: config.ChargingConfig{
 			Schedule: config.ScheduleConfig{
 				Enabled:  true,
 				Mode:     "offpeak",
@@ -63,7 +65,7 @@ func TestNew_ValidScheduleConfigAccepted(t *testing.T) {
 
 func TestNew_InvalidScheduleConfigRejected(t *testing.T) {
 	_, err := New(Config{
-		Charging: ChargingConfig{
+		Charging: config.ChargingConfig{
 			Schedule: config.ScheduleConfig{
 				Enabled:  true,
 				Mode:     "offpeak",
@@ -86,4 +88,12 @@ func TestNew_UnsetTariffFallsBackToDefaults(t *testing.T) {
 	if got.Currency != "THB" {
 		t.Errorf("Savings().Currency = %q, want THB (factory must not drop the tariff)", got.Currency)
 	}
+}
+
+func TestNew_RejectsInvalidPhases(t *testing.T) {
+	_, err := New(Config{
+		Charging: config.ChargingConfig{MinAmps: 6, MaxAmps: 32, Phases: 2},
+	})
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "charging.phases")
 }

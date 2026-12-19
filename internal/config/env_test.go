@@ -49,6 +49,28 @@ func TestEnvOverrides_ChargingIntegers(t *testing.T) {
 			t.Errorf("ContactorCooldownSec = %d, want 240 (env override)", cfg.Charging.ContactorCooldownSec)
 		}
 	})
+
+	t.Run("charging_phases", func(t *testing.T) {
+		t.Setenv("PANYA_CHARGING_PHASES", "3")
+		cfg, err := Load("/nonexistent/config.yaml")
+		if err != nil {
+			t.Fatalf("Load: %v", err)
+		}
+		if cfg.Charging.Phases != 3 {
+			t.Errorf("Phases = %d, want 3 (env override)", cfg.Charging.Phases)
+		}
+	})
+
+	t.Run("charging_voltage", func(t *testing.T) {
+		t.Setenv("PANYA_CHARGING_VOLTAGE", "240")
+		cfg, err := Load("/nonexistent/config.yaml")
+		if err != nil {
+			t.Fatalf("Load: %v", err)
+		}
+		if cfg.Charging.Voltage != 240 {
+			t.Errorf("Voltage = %d, want 240 (env override)", cfg.Charging.Voltage)
+		}
+	})
 }
 
 func TestEnvOverrides_ChargingLowSurplusAction(t *testing.T) {

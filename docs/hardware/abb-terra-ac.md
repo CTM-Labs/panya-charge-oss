@@ -93,6 +93,14 @@ The CSMS enforces a **minimum 180-second cooldown** between start/stop commands 
 
 A **6A minimum** is enforced (IEC 61851). The charger will not accept charging profiles below this threshold.
 
+### Phases
+
+The Terra AC W22 is wired for three phases. Set `phases: 3` in the add-on Configuration
+tab (or `PANYA_CHARGING_PHASES=3`) only when the car charges on three phases. A car with
+a single-phase onboard charger draws from one phase even on this wallbox, so it needs
+`phases: 1`. The limit in amps is `floor(surplus W / (phases × voltage))`, because an
+OCPP amp limit applies to each phase.
+
 ### MQTT Disconnect Fallback
 
 If no grid power data is received for more than 60 seconds (configurable via `mqtt.disconnect_threshold_sec`), the CSMS falls back to the minimum current (6A) as a safe state.

@@ -11,7 +11,7 @@ import (
 type Config struct {
 	Server   ServerConfig
 	MQTT     MQTTConfig
-	Charging ChargingConfig
+	Charging config.ChargingConfig
 	Energy   config.EnergyConfig
 	Tariff   config.TariffConfig
 }
@@ -31,16 +31,6 @@ type MQTTConfig struct {
 	BaseTopic              string
 	Topics                 map[string]string
 	DisconnectThresholdSec int
-}
-
-type ChargingConfig struct {
-	MinAmps              int
-	MaxAmps              int
-	ContactorCooldownSec int
-	DefaultAmps          int
-	SolarThresholdW      int
-	LowSurplusAction     string
-	Schedule             config.ScheduleConfig
 }
 
 func New(cfg Config) (csms.Facade, error) {
@@ -75,13 +65,24 @@ func New(cfg Config) (csms.Facade, error) {
 	if disconnectSec == 0 {
 		disconnectSec = 60
 	}
-	minAmps := cfg.Charging.MinAmps
-	if minAmps == 0 {
-		minAmps = 6
+	charging := cfg.Charging
+	if charging.MinAmps == 0 {
+		charging.MinAmps = 6
 	}
-	maxAmps := cfg.Charging.MaxAmps
-	if maxAmps == 0 {
-		maxAmps = 32
+	if charging.MaxAmps == 0 {
+		charging.MaxAmps = 32
+	}
+	if charging.Phases == 0 {
+		charging.Phases = 1
+	}
+	if charging.Voltage == 0 {
+		charging.Voltage = 230
+	}
+	if charging.Phases != 1 && charging.Phases != 3 {
+		return nil, fmt.Errorf("charging.phases must be 1 or 3, got %d", charging.Phases)
+	}
+	if charging.Voltage <= 0 {
+		return nil, fmt.Errorf("charging.voltage must be > 0, got %d", charging.Voltage)
 	}
 
 	internalCfg := config.Config{
@@ -100,18 +101,9 @@ func New(cfg Config) (csms.Facade, error) {
 			Topics:                 cfg.MQTT.Topics,
 			DisconnectThresholdSec: disconnectSec,
 		},
-		Charging: config.ChargingConfig{
-			MinAmps:              minAmps,
-			MaxAmps:              maxAmps,
-			ContactorCooldownSec: cfg.Charging.ContactorCooldownSec,
-			DefaultAmps:          cfg.Charging.DefaultAmps,
-			SolarThresholdW:      cfg.Charging.SolarThresholdW,
-			LowSurplusAction:     cfg.Charging.LowSurplusAction,
-			Schedule:             cfg.Charging.Schedule,
-		},
-		Energy: cfg.Energy,
-		Tariff: cfg.Tariff,
+		Charging: charging,
+		Energy:   cfg.Energy,
+		Tariff:   cfg.Tariff,
 	}
-
 	return internalcsms.New(internalCfg)
 }

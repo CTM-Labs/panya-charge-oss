@@ -23,16 +23,18 @@ type Calculator struct {
 	minAmps    int
 	maxAmps    int
 	gridVolt   float64
+	phases     int
 	hysteresis int
 	lastLimit  map[string]int
 	stopState  map[string]*chargerStopState
 }
 
-func NewCalculator(minAmps, maxAmps int, gridVolt float64) *Calculator {
+func NewCalculator(minAmps, maxAmps int, gridVolt float64, phases int) *Calculator {
 	return &Calculator{
 		minAmps:    minAmps,
 		maxAmps:    maxAmps,
 		gridVolt:   gridVolt,
+		phases:     phases,
 		hysteresis: 2,
 		lastLimit:  make(map[string]int),
 		stopState:  make(map[string]*chargerStopState),
@@ -54,7 +56,8 @@ func (c *Calculator) Compute(chargerID string, sample MeterSample) ChargingProfi
 		availableW = 0
 	}
 
-	idealAmps := int(math.Floor(availableW / c.gridVolt))
+	// An OCPP amp limit applies to each phase, so watts per amp scale with the phase count.
+	idealAmps := int(math.Floor(availableW / (c.gridVolt * float64(c.phases))))
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
