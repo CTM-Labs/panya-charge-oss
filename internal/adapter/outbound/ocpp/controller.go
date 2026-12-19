@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -41,6 +42,12 @@ type Controller struct {
 	// it stopped as the value. The value separates this controller's stop from
 	// a transaction someone else started on the same connector.
 	lowSurplusPaused sync.Map
+
+	schedule        atomic.Pointer[smartcharging.Schedule]
+	scheduleAmps    atomic.Int32
+	now             func() time.Time
+	scheduleStopped sync.Map // chargerID -> struct{}
+	scheduleStopTx  sync.Map // "chargerID:connectorID" -> stopped transaction ID
 }
 
 const (
@@ -70,10 +77,23 @@ func NewController(
 		pollInterval: pollInterval,
 		staleTimeout: staleTimeout,
 		logger:       logger,
+		now:          time.Now,
 	}
 	c.safeAmps.Store(int32(safeAmps))
 	c.enabled.Store(true)
 	return c
+}
+
+// SetSchedule installs a charging schedule with the amps used inside the
+// window. A nil schedule disables scheduled charging.
+func (c *Controller) SetSchedule(schedule *smartcharging.Schedule, amps int) {
+	c.schedule.Store(schedule)
+	c.scheduleAmps.Store(int32(amps))
+	if schedule != nil {
+		c.logger.Info("controller: charging schedule updated", "mode", schedule.Mode(), "amps", amps)
+	} else {
+		c.logger.Info("controller: charging schedule disabled")
+	}
 }
 
 // SetEnabled toggles the smart-charging loop. When false, tick() short-circuits
@@ -239,6 +259,22 @@ func (c *Controller) tick(ctx context.Context) {
 		return
 	}
 
+	schedule := c.schedule.Load()
+	if schedule != nil {
+		if schedule.InWindow(c.now()) {
+			c.solarBelowTicks.Store(0)
+			c.solarAboveTicks.Store(0)
+			c.runScheduleWindow(ctx, chargers)
+			return
+		}
+		if schedule.Mode() == smartcharging.ScheduleModeOffpeak {
+			c.solarBelowTicks.Store(0)
+			c.solarAboveTicks.Store(0)
+			c.runScheduleClosed(ctx, chargers)
+			return
+		}
+	}
+
 	// Solar gate: if enabled (threshold > 0), check solar production before
 	// running normal surplus calculation. Gate runs before processCharger.
 	if throttleProcess := c.runSolarGate(ctx, chargers); throttleProcess {
@@ -254,6 +290,158 @@ func (c *Controller) tick(ctx context.Context) {
 		}
 		c.processCharger(ctx, ch, sample)
 	}
+}
+
+func (c *Controller) runScheduleWindow(ctx context.Context, chargers []charger.Charger) {
+	amps := int(c.scheduleAmps.Load())
+	for _, ch := range chargers {
+		if !ch.Online {
+			c.scheduleStopped.Delete(ch.ID)
+			c.solarGateStopped.Delete(ch.ID)
+			clearMapPrefix(&c.scheduleStopTx, ch.ID)
+			clearMapPrefix(&c.lowSurplusPaused, ch.ID)
+			continue
+		}
+		if c.IsManualOverride(ch.ID) {
+			continue
+		}
+		_, scheduleMarked := c.scheduleStopped.Load(ch.ID)
+		_, solarMarked := c.solarGateStopped.Load(ch.ID)
+		lowSurplusMarked := hasMapPrefix(&c.lowSurplusPaused, ch.ID)
+		if scheduleMarked || solarMarked || lowSurplusMarked {
+			if c.resumeCharger(ctx, ch) {
+				continue
+			}
+			c.scheduleStopped.Delete(ch.ID)
+			c.solarGateStopped.Delete(ch.ID)
+			c.clearScheduleStopTxEnded(ctx, ch.ID)
+			clearMapPrefix(&c.lowSurplusPaused, ch.ID)
+		}
+		conns, err := c.chargerRepo.ListConnectors(ctx, ch.ID)
+		if err != nil {
+			c.logger.Error("failed to list connectors for charging window", "err", err, "charger", ch.ID)
+			continue
+		}
+		for _, conn := range conns {
+			if conn.Status != charger.StatusCharging && conn.Status != charger.StatusSuspendedEVSE {
+				continue
+			}
+			c.applyWindowProfile(ch, conn, amps)
+		}
+	}
+}
+
+func (c *Controller) applyWindowProfile(ch charger.Charger, conn charger.Connector, amps int) {
+	key := fmt.Sprintf("%s:%d", ch.ID, conn.ConnectorID)
+	if prev, loaded := c.lastShouldStop.Load(key); !loaded || prev.(bool) {
+		c.lastShouldStop.Store(key, false)
+		c.emit(csms.ChargingProfileUpdated{
+			Timestamp:  c.now(),
+			ChargerID:  ch.ID,
+			LimitAmps:  amps,
+			ShouldStop: false,
+			Reason:     "charging window",
+		})
+	}
+	if prev, ok := c.lastSetAmps.Load(key); ok && abs(amps-prev.(int)) < 1 {
+		c.logger.Debug("skipping window SetChargingProfile — unchanged",
+			"charger", ch.ID,
+			"connector", conn.ConnectorID,
+			"amps", amps,
+		)
+		return
+	}
+	if err := c.commander.SetChargingProfile(ch.ID, conn.ConnectorID, amps); err != nil {
+		c.logger.Error("failed to set charging window profile",
+			"err", err, "charger", ch.ID, "connector", conn.ConnectorID)
+		return
+	}
+	c.lastSetAmps.Store(key, amps)
+	if c.publisher != nil {
+		c.publisher.PublishChargerCurrent(ch.ID, amps)
+	}
+}
+
+func (c *Controller) runScheduleClosed(ctx context.Context, chargers []charger.Charger) {
+	for _, ch := range chargers {
+		if !ch.Online {
+			c.scheduleStopped.Delete(ch.ID)
+			c.solarGateStopped.Delete(ch.ID)
+			clearMapPrefix(&c.scheduleStopTx, ch.ID)
+			continue
+		}
+		if c.IsManualOverride(ch.ID) {
+			continue
+		}
+		conns, err := c.chargerRepo.ListConnectors(ctx, ch.ID)
+		if err != nil {
+			c.logger.Error("failed to list connectors for charging schedule", "err", err, "charger", ch.ID)
+			continue
+		}
+		stopped, refused := false, false
+		for _, conn := range conns {
+			if conn.ConnectorID == 0 {
+				continue
+			}
+			active, err := c.sessionRepo.GetActiveSession(ctx, ch.ID, conn.ConnectorID)
+			if err != nil || active == nil {
+				continue
+			}
+			key := fmt.Sprintf("%s:%d", ch.ID, conn.ConnectorID)
+			if tx, ok := c.scheduleStopTx.Load(key); ok && tx.(int) == active.TransactionID {
+				stopped = true
+				continue
+			}
+			if err := c.commander.RemoteStopTransaction(ch.ID, active.TransactionID); err != nil {
+				c.logStopRefusal("charging schedule", ch.ID, conn.ConnectorID, err)
+				refused = true
+				continue
+			}
+			c.scheduleStopTx.Store(key, active.TransactionID)
+			stopped = true
+			c.logger.Info("charging window closed — transaction stopped",
+				"charger", ch.ID, "connector", conn.ConnectorID, "tx_id", active.TransactionID)
+		}
+		if stopped && !refused {
+			c.scheduleStopped.Store(ch.ID, struct{}{})
+		}
+	}
+}
+
+func (c *Controller) clearScheduleStopTxEnded(ctx context.Context, chargerID string) {
+	conns, err := c.chargerRepo.ListConnectors(ctx, chargerID)
+	if err != nil {
+		return
+	}
+	for _, conn := range conns {
+		active, _ := c.sessionRepo.GetActiveSession(ctx, chargerID, conn.ConnectorID)
+		if active == nil {
+			c.scheduleStopTx.Delete(fmt.Sprintf("%s:%d", chargerID, conn.ConnectorID))
+		}
+	}
+}
+
+func clearMapPrefix(m *sync.Map, chargerID string) {
+	prefix := chargerID + ":"
+	m.Range(func(key, _ any) bool {
+		if s, ok := key.(string); ok && strings.HasPrefix(s, prefix) {
+			m.Delete(key)
+		}
+		return true
+	})
+}
+
+func hasMapPrefix(m *sync.Map, chargerID string) bool {
+	prefix := chargerID + ":"
+	found := false
+	m.Range(func(key, _ any) bool {
+		if s, ok := key.(string); ok && strings.HasPrefix(s, prefix) {
+			found = true
+			return false
+		}
+		return true
+	})
+	return found
 }
 
 func (c *Controller) runSolarGate(ctx context.Context, chargers []charger.Charger) bool {

@@ -13,6 +13,7 @@ import (
 	"github.com/CTM-Labs/panya-charge-oss/internal/domain/session"
 	"github.com/CTM-Labs/panya-charge-oss/internal/domain/smartcharging"
 	"github.com/CTM-Labs/panya-charge-oss/internal/testutil/mocks"
+	pkgcsms "github.com/CTM-Labs/panya-charge-oss/pkg/csms"
 )
 
 func newTestController(t *testing.T, cmd *mocks.MockChargerCommander, cr *mocks.MockChargerRepository, grid *mocks.MockEnergySource, pub *mocks.MockEventPublisher) *Controller {
@@ -1173,4 +1174,461 @@ func newGatedCharger(t *testing.T) (*mocks.MockChargerCommander, *mocks.MockChar
 	ctrl.sessionRepo = sr
 	ctrl.SetSolarThreshold(1000)
 	return cmd, cr, sr, grid, ctrl
+}
+
+// newScheduleCharger returns one online charging charger with an active
+// transaction plus its publisher, for scheduled charging tests.
+func newScheduleCharger(t *testing.T) (*mocks.MockChargerCommander, *mocks.MockChargerRepository, *mocks.MockSessionRepository, *mocks.MockEnergySource, *mocks.MockEventPublisher, *Controller) {
+	t.Helper()
+	cmd := mocks.NewMockChargerCommander()
+	cr := mocks.NewMockChargerRepository()
+	cr.Chargers["CHG-A"] = charger.Charger{ID: "CHG-A", Online: true}
+	cr.Connectors["CHG-A"] = []charger.Connector{
+		{ChargerID: "CHG-A", ConnectorID: 1, Status: charger.StatusCharging},
+	}
+	sr := mocks.NewMockSessionRepository()
+	sr.Sessions["sess-1"] = session.Session{
+		ID: "sess-1", TransactionID: 42, ChargerID: "CHG-A", ConnectorID: 1, StartedAt: time.Now(),
+	}
+	grid := mocks.NewMockEnergySource()
+	grid.Stale = false
+	grid.SolarAvail = true
+	grid.ConsumptionAvail = true
+	pub := mocks.NewMockEventPublisher()
+	ctrl := newTestController(t, cmd, cr, grid, pub)
+	ctrl.sessionRepo = sr
+	return cmd, cr, sr, grid, pub, ctrl
+}
+
+func mustControllerSchedule(t *testing.T, mode, start, end string, days []string, tz string) *smartcharging.Schedule {
+	t.Helper()
+	s, err := smartcharging.NewSchedule(mode, start, end, days, tz)
+	if err != nil {
+		t.Fatalf("NewSchedule(%q, %q, %q, %v, %q): %v", mode, start, end, days, tz, err)
+	}
+	return s
+}
+
+type recordingEmitter struct {
+	events []pkgcsms.Event
+}
+
+func (e *recordingEmitter) Emit(ev pkgcsms.Event) {
+	e.events = append(e.events, ev)
+}
+
+func TestController_ScheduleWindowSetsConfiguredAmps(t *testing.T) {
+	cmd, _, _, grid, pub, ctrl := newScheduleCharger(t)
+	grid.GridPowerW = -4000
+	grid.SolarPowerW = 500
+	grid.ConsumptionPowerW = 500
+	ctrl.SetSolarThreshold(1000)
+	ctrl.SetSchedule(mustControllerSchedule(t, "offpeak", "22:00", "06:00", nil, "UTC"), 24)
+	inside := time.Date(2024, 1, 1, 23, 0, 0, 0, time.UTC)
+	ctrl.now = func() time.Time { return inside }
+	emit := &recordingEmitter{}
+	ctrl.SetEmitter(emit)
+
+	ctrl.tick(context.Background())
+
+	if len(cmd.SetChargingProfileCalls) != 1 {
+		t.Fatalf("SetChargingProfileCalls = %d, want 1", len(cmd.SetChargingProfileCalls))
+	}
+	call := cmd.SetChargingProfileCalls[0]
+	if call.ChargerID != "CHG-A" || call.ConnectorID != 1 || call.LimitAmps != 24 {
+		t.Errorf("SetChargingProfile(%s, %d, %d), want CHG-A, 1, 24 (window amps override solar/grid)", call.ChargerID, call.ConnectorID, call.LimitAmps)
+	}
+	if len(cmd.RemoteStopCalls) != 0 {
+		t.Errorf("RemoteStopCalls = %d, want 0 inside window", len(cmd.RemoteStopCalls))
+	}
+	if len(pub.CurrentPublished) != 1 || pub.CurrentPublished[0].Amps != 24 {
+		t.Errorf("CurrentPublished = %+v, want one publish at 24A", pub.CurrentPublished)
+	}
+	if len(emit.events) != 1 {
+		t.Fatalf("emitted events = %d, want 1 ChargingProfileUpdated", len(emit.events))
+	}
+	ev, ok := emit.events[0].(pkgcsms.ChargingProfileUpdated)
+	if !ok {
+		t.Fatalf("emitted event = %T, want ChargingProfileUpdated", emit.events[0])
+	}
+	if ev.Timestamp != inside || ev.LimitAmps != 24 || ev.ShouldStop || ev.Reason != "charging window" {
+		t.Errorf("event = %+v, want timestamp %s, 24A, ShouldStop false, reason charging window", ev, inside)
+	}
+
+	cmd.Reset()
+	pub.Reset()
+	emit.events = nil
+	ctrl.tick(context.Background())
+	if len(cmd.SetChargingProfileCalls) != 0 {
+		t.Errorf("second tick SetChargingProfileCalls = %d, want 0 (deduped)", len(cmd.SetChargingProfileCalls))
+	}
+	if len(pub.CurrentPublished) != 0 {
+		t.Errorf("second tick CurrentPublished = %d, want 0 (deduped)", len(pub.CurrentPublished))
+	}
+	if len(emit.events) != 0 {
+		t.Errorf("second tick emitted events = %d, want 0 (stop state unchanged)", len(emit.events))
+	}
+}
+
+func TestController_ScheduleOffpeakOutsideStopsAndDedupes(t *testing.T) {
+	cmd, _, _, _, _, ctrl := newScheduleCharger(t)
+	ctrl.SetSchedule(mustControllerSchedule(t, "offpeak", "22:00", "06:00", nil, "UTC"), 24)
+	outside := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
+	ctrl.now = func() time.Time { return outside }
+
+	ctrl.tick(context.Background())
+
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Fatalf("RemoteStopCalls = %d, want 1", len(cmd.RemoteStopCalls))
+	}
+	if cmd.RemoteStopCalls[0].TransactionID != 42 {
+		t.Errorf("RemoteStop tx = %d, want 42", cmd.RemoteStopCalls[0].TransactionID)
+	}
+	if len(cmd.SetChargingProfileCalls) != 0 {
+		t.Errorf("SetChargingProfileCalls = %d, want 0 outside offpeak window", len(cmd.SetChargingProfileCalls))
+	}
+	if _, ok := ctrl.scheduleStopped.Load("CHG-A"); !ok {
+		t.Error("CHG-A should be marked in scheduleStopped after accepted stop")
+	}
+	tx, ok := ctrl.scheduleStopTx.Load("CHG-A:1")
+	if !ok || tx.(int) != 42 {
+		t.Errorf("scheduleStopTx[CHG-A:1] = %v, want 42", tx)
+	}
+
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Errorf("second tick RemoteStopCalls = %d, want 1 (deduped while tx still active)", len(cmd.RemoteStopCalls))
+	}
+	if _, ok := ctrl.scheduleStopped.Load("CHG-A"); !ok {
+		t.Error("CHG-A should stay marked in scheduleStopped while the stop waits for confirmation")
+	}
+}
+
+func TestController_ScheduleOffpeakStopsNewTransactionOutsideWindow(t *testing.T) {
+	cmd, cr, sr, _, _, ctrl := newScheduleCharger(t)
+	ctrl.SetSchedule(mustControllerSchedule(t, "offpeak", "22:00", "06:00", nil, "UTC"), 24)
+	outside := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
+	ctrl.now = func() time.Time { return outside }
+
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Fatalf("first tick RemoteStopCalls = %d, want 1", len(cmd.RemoteStopCalls))
+	}
+
+	endGateSession(cr, sr)
+	sr.Sessions["sess-2"] = session.Session{
+		ID: "sess-2", TransactionID: 99, ChargerID: "CHG-A", ConnectorID: 1, StartedAt: time.Now(),
+	}
+	cr.Connectors["CHG-A"] = []charger.Connector{
+		{ChargerID: "CHG-A", ConnectorID: 1, Status: charger.StatusCharging},
+	}
+
+	ctrl.tick(context.Background())
+
+	if len(cmd.RemoteStopCalls) != 2 {
+		t.Fatalf("RemoteStopCalls = %d, want 2 (new transaction stopped outside window)", len(cmd.RemoteStopCalls))
+	}
+	if cmd.RemoteStopCalls[1].TransactionID != 99 {
+		t.Errorf("second RemoteStop tx = %d, want 99", cmd.RemoteStopCalls[1].TransactionID)
+	}
+	tx, ok := ctrl.scheduleStopTx.Load("CHG-A:1")
+	if !ok || tx.(int) != 99 {
+		t.Errorf("scheduleStopTx[CHG-A:1] = %v, want 99", tx)
+	}
+	if _, ok := ctrl.scheduleStopped.Load("CHG-A"); !ok {
+		t.Error("CHG-A should be marked in scheduleStopped")
+	}
+}
+
+func TestController_ScheduleOffpeakRetriesStopRefusedByCooldown(t *testing.T) {
+	cmd, _, _, _, _, ctrl := newScheduleCharger(t)
+	ctrl.SetSchedule(mustControllerSchedule(t, "offpeak", "22:00", "06:00", nil, "UTC"), 24)
+	outside := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
+	ctrl.now = func() time.Time { return outside }
+
+	cmd.RemoteStopErr = cooldownRefusal
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Fatalf("RemoteStopCalls = %d, want 1 refused attempt", len(cmd.RemoteStopCalls))
+	}
+	if _, ok := ctrl.scheduleStopped.Load("CHG-A"); ok {
+		t.Error("CHG-A should not be marked stopped when the stop was refused")
+	}
+	if _, ok := ctrl.scheduleStopTx.Load("CHG-A:1"); ok {
+		t.Error("refused stop should not be recorded in scheduleStopTx")
+	}
+
+	cmd.RemoteStopErr = nil
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStopCalls) != 2 {
+		t.Errorf("RemoteStopCalls = %d, want 2 after cooldown refusal retried", len(cmd.RemoteStopCalls))
+	}
+	if _, ok := ctrl.scheduleStopped.Load("CHG-A"); !ok {
+		t.Error("CHG-A should be marked stopped after the retried stop was accepted")
+	}
+}
+
+func TestController_ScheduleWindowResumesStoppedCharge(t *testing.T) {
+	cmd, cr, sr, _, _, ctrl := newScheduleCharger(t)
+	ctrl.SetSchedule(mustControllerSchedule(t, "offpeak", "22:00", "06:00", nil, "UTC"), 24)
+	current := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
+	ctrl.now = func() time.Time { return current }
+
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Fatalf("RemoteStopCalls = %d, want 1", len(cmd.RemoteStopCalls))
+	}
+	endGateSession(cr, sr)
+
+	current = time.Date(2024, 1, 1, 23, 0, 0, 0, time.UTC)
+	ctrl.tick(context.Background())
+
+	if len(cmd.RemoteStartCalls) != 1 {
+		t.Fatalf("RemoteStartCalls = %d, want 1 resumed inside window", len(cmd.RemoteStartCalls))
+	}
+	if cmd.RemoteStartCalls[0].ChargerID != "CHG-A" || cmd.RemoteStartCalls[0].ConnectorID != 1 {
+		t.Errorf("RemoteStart = %+v, want CHG-A connector 1", cmd.RemoteStartCalls[0])
+	}
+	if _, ok := ctrl.scheduleStopped.Load("CHG-A"); ok {
+		t.Error("CHG-A scheduleStopped marker should be cleared after resume")
+	}
+	if _, ok := ctrl.scheduleStopTx.Load("CHG-A:1"); ok {
+		t.Error("CHG-A:1 scheduleStopTx entry should be cleared after resume")
+	}
+}
+
+func TestController_ScheduleWindowRetriesResumeRefusedByCooldown(t *testing.T) {
+	cmd, cr, sr, _, _, ctrl := newScheduleCharger(t)
+	ctrl.SetSchedule(mustControllerSchedule(t, "offpeak", "22:00", "06:00", nil, "UTC"), 24)
+	current := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
+	ctrl.now = func() time.Time { return current }
+
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Fatalf("RemoteStopCalls = %d, want 1", len(cmd.RemoteStopCalls))
+	}
+	endGateSession(cr, sr)
+
+	current = time.Date(2024, 1, 1, 23, 0, 0, 0, time.UTC)
+	cmd.RemoteStartErr = cooldownRefusal
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStartCalls) != 1 {
+		t.Fatalf("RemoteStartCalls = %d, want 1 refused attempt", len(cmd.RemoteStartCalls))
+	}
+	if _, ok := ctrl.scheduleStopped.Load("CHG-A"); !ok {
+		t.Error("CHG-A should keep its scheduleStopped marker while start is refused by cooldown")
+	}
+
+	cmd.RemoteStartErr = nil
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStartCalls) != 2 {
+		t.Errorf("RemoteStartCalls = %d, want 2 after cooldown refusal retried", len(cmd.RemoteStartCalls))
+	}
+	if _, ok := ctrl.scheduleStopped.Load("CHG-A"); ok {
+		t.Error("CHG-A scheduleStopped marker should clear after the retried resume succeeds")
+	}
+}
+
+func TestController_ScheduleSolarOffpeakResumesLowSurplusStoppedInsideWindow(t *testing.T) {
+	cmd, cr, sr, grid, _, ctrl := newScheduleCharger(t)
+	ctrl.SetSchedule(mustControllerSchedule(t, "solar_offpeak", "22:00", "06:00", nil, "UTC"), 20)
+	ctrl.SetStopOnLowSurplus(true)
+	outside := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
+	ctrl.now = func() time.Time { return outside }
+	grid.SolarPowerW = 800
+	grid.ConsumptionPowerW = 500
+
+	for i := 0; i < 3; i++ {
+		ctrl.tick(context.Background())
+	}
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Fatalf("RemoteStopCalls after 3 ticks = %d, want 1 (low surplus stop outside window)", len(cmd.RemoteStopCalls))
+	}
+	endGateSession(cr, sr)
+
+	inside := time.Date(2024, 1, 1, 23, 0, 0, 0, time.UTC)
+	ctrl.now = func() time.Time { return inside }
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStartCalls) != 1 {
+		t.Fatalf("RemoteStartCalls = %d, want 1 (resume low-surplus stop inside window)", len(cmd.RemoteStartCalls))
+	}
+	if hasMapPrefix(&ctrl.lowSurplusPaused, "CHG-A") {
+		t.Error("CHG-A low-surplus pause marker should be cleared after resume inside window")
+	}
+}
+
+func TestController_ScheduleSolarOffpeakInsideWindowForcesAmps(t *testing.T) {
+	cmd, _, _, grid, pub, ctrl := newScheduleCharger(t)
+	grid.GridPowerW = -4000
+	grid.SolarPowerW = 500
+	grid.ConsumptionPowerW = 500
+	ctrl.SetSolarThreshold(1000)
+	ctrl.SetSchedule(mustControllerSchedule(t, "solar_offpeak", "22:00", "06:00", nil, "UTC"), 20)
+	inside := time.Date(2024, 1, 1, 23, 0, 0, 0, time.UTC)
+	ctrl.now = func() time.Time { return inside }
+
+	ctrl.tick(context.Background())
+
+	if len(cmd.SetChargingProfileCalls) != 1 {
+		t.Fatalf("SetChargingProfileCalls = %d, want 1", len(cmd.SetChargingProfileCalls))
+	}
+	if cmd.SetChargingProfileCalls[0].LimitAmps != 20 {
+		t.Errorf("LimitAmps = %d, want 20 (window amps override solar gate)", cmd.SetChargingProfileCalls[0].LimitAmps)
+	}
+	if len(cmd.RemoteStopCalls) != 0 {
+		t.Errorf("RemoteStopCalls = %d, want 0 inside solar_offpeak window", len(cmd.RemoteStopCalls))
+	}
+	if len(pub.CurrentPublished) != 1 || pub.CurrentPublished[0].Amps != 20 {
+		t.Errorf("CurrentPublished = %+v, want one publish at 20A", pub.CurrentPublished)
+	}
+}
+
+func TestController_ScheduleSolarOffpeakOutsideFollowsSolarSurplus(t *testing.T) {
+	cmd, _, _, grid, _, ctrl := newScheduleCharger(t)
+	ctrl.SetSchedule(mustControllerSchedule(t, "solar_offpeak", "22:00", "06:00", nil, "UTC"), 20)
+	outside := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
+	ctrl.now = func() time.Time { return outside }
+
+	grid.SolarPowerW = 6000
+	grid.ConsumptionPowerW = 1500
+	grid.GridPowerW = 0
+	ctrl.tick(context.Background())
+
+	if len(cmd.RemoteStopCalls) != 0 {
+		t.Errorf("RemoteStopCalls = %d, want 0 outside solar_offpeak window", len(cmd.RemoteStopCalls))
+	}
+	if len(cmd.SetChargingProfileCalls) != 1 {
+		t.Fatalf("SetChargingProfileCalls = %d, want 1 from solar surplus", len(cmd.SetChargingProfileCalls))
+	}
+	if cmd.SetChargingProfileCalls[0].LimitAmps != 19 {
+		t.Errorf("LimitAmps = %d, want 19 from 4500W surplus", cmd.SetChargingProfileCalls[0].LimitAmps)
+	}
+
+	cmd.Reset()
+	grid.SolarPowerW = 800
+	grid.ConsumptionPowerW = 500
+	for i := 0; i < 4; i++ {
+		ctrl.tick(context.Background())
+	}
+	if len(cmd.RemoteStopCalls) != 0 {
+		t.Errorf("RemoteStopCalls = %d, want 0 (solar_offpeak outside window must not schedule-stop; low surplus clamps)", len(cmd.RemoteStopCalls))
+	}
+	if len(cmd.SetChargingProfileCalls) == 0 {
+		t.Fatal("SetChargingProfileCalls = 0, want low surplus clamp")
+	}
+	last := cmd.SetChargingProfileCalls[len(cmd.SetChargingProfileCalls)-1]
+	if last.LimitAmps != 6 {
+		t.Errorf("final LimitAmps = %d, want 6 low surplus clamp", last.LimitAmps)
+	}
+}
+
+func TestController_ScheduleStaleDataRevertsToSafeFirst(t *testing.T) {
+	cmd, _, _, grid, pub, ctrl := newScheduleCharger(t)
+	ctrl.SetSchedule(mustControllerSchedule(t, "offpeak", "22:00", "06:00", nil, "UTC"), 24)
+	inside := time.Date(2024, 1, 1, 23, 0, 0, 0, time.UTC)
+	ctrl.now = func() time.Time { return inside }
+	grid.Stale = true
+
+	ctrl.tick(context.Background())
+
+	if len(cmd.SetChargingProfileCalls) != 1 {
+		t.Fatalf("SetChargingProfileCalls = %d, want 1 safe revert", len(cmd.SetChargingProfileCalls))
+	}
+	if cmd.SetChargingProfileCalls[0].LimitAmps != 6 {
+		t.Errorf("LimitAmps = %d, want 6 safe revert (stale data beats window amps)", cmd.SetChargingProfileCalls[0].LimitAmps)
+	}
+	if len(cmd.RemoteStopCalls) != 0 {
+		t.Errorf("RemoteStopCalls = %d, want 0 on stale revert", len(cmd.RemoteStopCalls))
+	}
+	if len(cmd.RemoteStartCalls) != 0 {
+		t.Errorf("RemoteStartCalls = %d, want 0 on stale revert", len(cmd.RemoteStartCalls))
+	}
+	if len(pub.CurrentPublished) != 1 || pub.CurrentPublished[0].Amps != 6 {
+		t.Errorf("CurrentPublished = %+v, want one publish at 6A", pub.CurrentPublished)
+	}
+}
+
+func TestController_ScheduleSkipsManualOverride(t *testing.T) {
+	t.Run("inside window", func(t *testing.T) {
+		cmd, _, _, _, _, ctrl := newScheduleCharger(t)
+		ctrl.SetSchedule(mustControllerSchedule(t, "offpeak", "22:00", "06:00", nil, "UTC"), 24)
+		inside := time.Date(2024, 1, 1, 23, 0, 0, 0, time.UTC)
+		ctrl.now = func() time.Time { return inside }
+		ctrl.SetManualOverride("CHG-A")
+
+		ctrl.tick(context.Background())
+		if len(cmd.SetChargingProfileCalls) != 0 {
+			t.Errorf("SetChargingProfileCalls = %d, want 0 (manual override skipped)", len(cmd.SetChargingProfileCalls))
+		}
+		if len(cmd.RemoteStopCalls) != 0 || len(cmd.RemoteStartCalls) != 0 {
+			t.Errorf("start/stop calls = %d/%d, want 0 (manual override skipped)", len(cmd.RemoteStartCalls), len(cmd.RemoteStopCalls))
+		}
+	})
+
+	t.Run("outside offpeak window", func(t *testing.T) {
+		cmd, _, _, _, _, ctrl := newScheduleCharger(t)
+		ctrl.SetSchedule(mustControllerSchedule(t, "offpeak", "22:00", "06:00", nil, "UTC"), 24)
+		outside := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
+		ctrl.now = func() time.Time { return outside }
+		ctrl.SetManualOverride("CHG-A")
+
+		ctrl.tick(context.Background())
+		if len(cmd.RemoteStopCalls) != 0 {
+			t.Errorf("RemoteStopCalls = %d, want 0 (manual override skipped)", len(cmd.RemoteStopCalls))
+		}
+		if _, ok := ctrl.scheduleStopped.Load("CHG-A"); ok {
+			t.Error("CHG-A should not be marked stopped when manual override skipped it")
+		}
+	})
+}
+
+func TestController_ScheduleOvernightBoundaries(t *testing.T) {
+	cmd, _, _, _, _, ctrl := newScheduleCharger(t)
+	ctrl.SetSchedule(mustControllerSchedule(t, "offpeak", "22:00", "06:00", nil, "UTC"), 24)
+	current := time.Date(2024, 1, 1, 21, 59, 0, 0, time.UTC)
+	ctrl.now = func() time.Time { return current }
+
+	ctrl.tick(context.Background())
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Fatalf("21:59 RemoteStopCalls = %d, want 1 (before window)", len(cmd.RemoteStopCalls))
+	}
+	if len(cmd.SetChargingProfileCalls) != 0 {
+		t.Errorf("21:59 SetChargingProfileCalls = %d, want 0", len(cmd.SetChargingProfileCalls))
+	}
+	if _, ok := ctrl.scheduleStopped.Load("CHG-A"); !ok {
+		t.Error("CHG-A should be marked stopped at 21:59 (outside window)")
+	}
+
+	current = time.Date(2024, 1, 1, 22, 0, 0, 0, time.UTC)
+	ctrl.tick(context.Background())
+	if len(cmd.SetChargingProfileCalls) != 1 {
+		t.Fatalf("22:00 SetChargingProfileCalls = %d, want 1 (start boundary inclusive)", len(cmd.SetChargingProfileCalls))
+	}
+	if cmd.SetChargingProfileCalls[0].LimitAmps != 24 {
+		t.Errorf("22:00 LimitAmps = %d, want 24", cmd.SetChargingProfileCalls[0].LimitAmps)
+	}
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Errorf("22:00 RemoteStopCalls = %d, want 1 (no stop inside window)", len(cmd.RemoteStopCalls))
+	}
+	if _, ok := ctrl.scheduleStopped.Load("CHG-A"); ok {
+		t.Error("CHG-A scheduleStopped marker should be cleared inside window")
+	}
+
+	current = time.Date(2024, 1, 2, 5, 59, 0, 0, time.UTC)
+	ctrl.tick(context.Background())
+	if len(cmd.SetChargingProfileCalls) != 1 {
+		t.Errorf("05:59 SetChargingProfileCalls = %d, want 1 (deduped profile)", len(cmd.SetChargingProfileCalls))
+	}
+
+	current = time.Date(2024, 1, 2, 6, 0, 0, 0, time.UTC)
+	ctrl.tick(context.Background())
+	if len(cmd.SetChargingProfileCalls) != 1 {
+		t.Errorf("06:00 SetChargingProfileCalls = %d, want 1 (end boundary exclusive, closed path ran)", len(cmd.SetChargingProfileCalls))
+	}
+	if len(cmd.RemoteStopCalls) != 1 {
+		t.Errorf("06:00 RemoteStopCalls = %d, want 1 (deduped already-stopped tx)", len(cmd.RemoteStopCalls))
+	}
+	if _, ok := ctrl.scheduleStopped.Load("CHG-A"); !ok {
+		t.Error("CHG-A should be marked stopped after end boundary excluded it from the window")
+	}
 }

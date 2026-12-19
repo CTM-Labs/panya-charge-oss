@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/CTM-Labs/panya-charge-oss/internal/config"
@@ -25,6 +26,31 @@ func (f *fakeFacade) HasActiveSession() ([]string, bool)         { return nil, f
 func (f *fakeFacade) MQTTStatus() (bool, string)                 { return false, "" }
 func (f *fakeFacade) ChargingState() csms.ChargingState          { return csms.ChargingState{} }
 func (f *fakeFacade) Savings() csms.SavingsInfo                  { return csms.SavingsInfo{} }
+
+func TestBuildFacade_InvalidScheduleFails(t *testing.T) {
+	cfg := &config.Config{
+		Charging: config.ChargingConfig{
+			MinAmps:              6,
+			MaxAmps:              32,
+			ContactorCooldownSec: 180,
+			DefaultAmps:          6,
+			Schedule: config.ScheduleConfig{
+				Enabled:  true,
+				Mode:     "offpeak",
+				Start:    "22:00",
+				End:      "06:00",
+				Timezone: "",
+			},
+		},
+	}
+	_, err := buildFacade(cfg)
+	if err == nil {
+		t.Fatal("buildFacade with enabled schedule missing timezone: want error, got nil")
+	}
+	if !strings.Contains(err.Error(), "charging.schedule") {
+		t.Errorf("error = %q, want it to mention charging.schedule", err)
+	}
+}
 
 // TestRebuild_BuildFailsKeepsOldFacadeRunning reproduces issue #25 bug 3:
 // a failed rebuild must not stop the running CSMS. The new facade is built

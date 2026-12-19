@@ -1,5 +1,7 @@
 package config
 
+import "slices"
+
 type ApplyClass int
 
 const (
@@ -82,6 +84,34 @@ func ClassifyChanges(old, new *Config) ChangeReport {
 	if old.Charging.DefaultAmps != new.Charging.DefaultAmps {
 		report.Fields = append(report.Fields, "charging.default_amps")
 		report.Class = max(report.Class, ApplyHot)
+	}
+	if old.Charging.Schedule.Enabled != new.Charging.Schedule.Enabled {
+		report.Fields = append(report.Fields, "charging.schedule.enabled")
+		report.Class = max(report.Class, ApplyRebuild)
+	}
+	if old.Charging.Schedule.Mode != new.Charging.Schedule.Mode {
+		report.Fields = append(report.Fields, "charging.schedule.mode")
+		report.Class = max(report.Class, ApplyRebuild)
+	}
+	if old.Charging.Schedule.Start != new.Charging.Schedule.Start {
+		report.Fields = append(report.Fields, "charging.schedule.start")
+		report.Class = max(report.Class, ApplyRebuild)
+	}
+	if old.Charging.Schedule.End != new.Charging.Schedule.End {
+		report.Fields = append(report.Fields, "charging.schedule.end")
+		report.Class = max(report.Class, ApplyRebuild)
+	}
+	if !slices.Equal(old.Charging.Schedule.Days, new.Charging.Schedule.Days) {
+		report.Fields = append(report.Fields, "charging.schedule.days")
+		report.Class = max(report.Class, ApplyRebuild)
+	}
+	if old.Charging.Schedule.Timezone != new.Charging.Schedule.Timezone {
+		report.Fields = append(report.Fields, "charging.schedule.timezone")
+		report.Class = max(report.Class, ApplyRebuild)
+	}
+	if old.Charging.Schedule.Amps != new.Charging.Schedule.Amps {
+		report.Fields = append(report.Fields, "charging.schedule.amps")
+		report.Class = max(report.Class, ApplyRebuild)
 	}
 	if old.WebUI.Enabled != new.WebUI.Enabled {
 		report.Fields = append(report.Fields, "webui.enabled")

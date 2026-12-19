@@ -30,6 +30,15 @@ charging:
   solar_threshold_w: 0        # solar gate: charge only when solar production (W) exceeds this; 0 disables the gate
   low_surplus_action: min_amps # when the surplus stays below min_amps: clamp to min_amps, or stop the transaction
 
+  schedule:
+    enabled: false             # enable scheduled charging windows
+    mode: offpeak              # offpeak stops outside the window; solar_offpeak follows solar outside and forces amps inside
+    start: "22:00"             # window start HH:MM, inclusive
+    end: "06:00"               # window end HH:MM, exclusive
+    days: [mon, tue, wed, thu, fri, sat, sun] # weekdays allowed; empty = all days
+    timezone: ""               # explicit IANA timezone required when enabled, e.g. Asia/Bangkok
+    amps: 0                    # current limit inside the window; 0 uses max_amps
+
 tariff:
   grid_price_per_kwh: 4.20    # retail electricity price (MEA residential rate)
   export_price_per_kwh: 2.20  # price you'd get selling that kWh back (solar buyback)

@@ -279,6 +279,118 @@ func TestClassify(t *testing.T) {
 			wantWarn:  false,
 		},
 		{
+			name: "rebuild: charging.schedule.enabled",
+			old: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Enabled = false
+				return cfg
+			}(),
+			new: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Enabled = true
+				return cfg
+			}(),
+			wantClass:  ApplyRebuild,
+			wantFields: []string{"charging.schedule.enabled"},
+			wantWarn:   false,
+		},
+		{
+			name: "rebuild: charging.schedule.mode",
+			old: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Mode = "offpeak"
+				return cfg
+			}(),
+			new: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Mode = "solar_offpeak"
+				return cfg
+			}(),
+			wantClass:  ApplyRebuild,
+			wantFields: []string{"charging.schedule.mode"},
+			wantWarn:   false,
+		},
+		{
+			name: "rebuild: charging.schedule.start",
+			old: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Start = "22:00"
+				return cfg
+			}(),
+			new: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Start = "23:00"
+				return cfg
+			}(),
+			wantClass:  ApplyRebuild,
+			wantFields: []string{"charging.schedule.start"},
+			wantWarn:   false,
+		},
+		{
+			name: "rebuild: charging.schedule.end",
+			old: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.End = "06:00"
+				return cfg
+			}(),
+			new: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.End = "07:00"
+				return cfg
+			}(),
+			wantClass:  ApplyRebuild,
+			wantFields: []string{"charging.schedule.end"},
+			wantWarn:   false,
+		},
+		{
+			name: "rebuild: charging.schedule.days",
+			old: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Days = []string{"mon"}
+				return cfg
+			}(),
+			new: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Days = []string{"mon", "tue"}
+				return cfg
+			}(),
+			wantClass:  ApplyRebuild,
+			wantFields: []string{"charging.schedule.days"},
+			wantWarn:   false,
+		},
+		{
+			name: "rebuild: charging.schedule.timezone",
+			old: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Timezone = "UTC"
+				return cfg
+			}(),
+			new: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Timezone = "Asia/Bangkok"
+				return cfg
+			}(),
+			wantClass:  ApplyRebuild,
+			wantFields: []string{"charging.schedule.timezone"},
+			wantWarn:   false,
+		},
+		{
+			name: "rebuild: charging.schedule.amps",
+			old: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Amps = 0
+				return cfg
+			}(),
+			new: func() *Config {
+				cfg := newConfig()
+				cfg.Charging.Schedule.Amps = 16
+				return cfg
+			}(),
+			wantClass:  ApplyRebuild,
+			wantFields: []string{"charging.schedule.amps"},
+			wantWarn:   false,
+		},
+		{
 			name: "process_restart: webui.enabled",
 			old: func() *Config {
 				cfg := newConfig()
@@ -393,6 +505,13 @@ func TestClassify(t *testing.T) {
 		"charging.max_amps":     true,
 		"charging.contactor_cooldown_sec": true,
 		"charging.default_amps": true,
+		"charging.schedule.enabled": true,
+		"charging.schedule.mode": true,
+		"charging.schedule.start": true,
+		"charging.schedule.end": true,
+		"charging.schedule.days": true,
+		"charging.schedule.timezone": true,
+		"charging.schedule.amps": true,
 		"webui.enabled":         true,
 		"webui.listen":          true,
 		"webui.token":           true,

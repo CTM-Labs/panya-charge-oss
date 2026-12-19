@@ -642,7 +642,12 @@ func logAudit(level slog.Level, msg string, fields []string, action string, hasA
 
 func applyHot(applier Applier, old, new *config.Config) error {
 	// Charging params
-	if old.Charging != new.Charging {
+	if old.Charging.MinAmps != new.Charging.MinAmps ||
+		old.Charging.MaxAmps != new.Charging.MaxAmps ||
+		old.Charging.ContactorCooldownSec != new.Charging.ContactorCooldownSec ||
+		old.Charging.DefaultAmps != new.Charging.DefaultAmps ||
+		old.Charging.SolarThresholdW != new.Charging.SolarThresholdW ||
+		old.Charging.LowSurplusAction != new.Charging.LowSurplusAction {
 		params := csms.ChargingParams{
 			MinAmps:              new.Charging.MinAmps,
 			MaxAmps:              new.Charging.MaxAmps,

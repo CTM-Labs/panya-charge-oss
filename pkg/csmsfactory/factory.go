@@ -38,6 +38,9 @@ type ChargingConfig struct {
 	MaxAmps              int
 	ContactorCooldownSec int
 	DefaultAmps          int
+	SolarThresholdW      int
+	LowSurplusAction     string
+	Schedule             config.ScheduleConfig
 }
 
 func New(cfg Config) (csms.Facade, error) {
@@ -102,6 +105,9 @@ func New(cfg Config) (csms.Facade, error) {
 			MaxAmps:              maxAmps,
 			ContactorCooldownSec: cfg.Charging.ContactorCooldownSec,
 			DefaultAmps:          cfg.Charging.DefaultAmps,
+			SolarThresholdW:      cfg.Charging.SolarThresholdW,
+			LowSurplusAction:     cfg.Charging.LowSurplusAction,
+			Schedule:             cfg.Charging.Schedule,
 		},
 		Energy: cfg.Energy,
 		Tariff: cfg.Tariff,

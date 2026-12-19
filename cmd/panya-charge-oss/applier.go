@@ -94,6 +94,9 @@ func buildFacade(cfg *config.Config) (csms.Facade, error) {
 			MaxAmps:              cfg.Charging.MaxAmps,
 			ContactorCooldownSec: cfg.Charging.ContactorCooldownSec,
 			DefaultAmps:          cfg.Charging.DefaultAmps,
+			SolarThresholdW:      cfg.Charging.SolarThresholdW,
+			LowSurplusAction:     cfg.Charging.LowSurplusAction,
+			Schedule:             cfg.Charging.Schedule,
 		},
 		Energy: cfg.Energy,
 	})

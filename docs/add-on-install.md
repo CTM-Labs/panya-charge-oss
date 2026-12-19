@@ -100,6 +100,23 @@ Set to `debug` when troubleshooting connection issues.
 | `contactor_cooldown_sec` | `180` | Minimum seconds between start/stop commands to protect the charger contactor |
 | `solar_threshold_w` | `0` | Solar gate threshold in watts. Charging stops while solar production stays below this value. `0` disables the gate |
 | `low_surplus_action` | `min_amps` | What happens when the surplus stays below `min_amps` for about 30 seconds. `min_amps` keeps the charge running at the minimum current. `stop` stops the transaction and restarts it when the surplus recovers |
+| `schedule_enabled` | `false` | Enable scheduled charging windows |
+| `schedule_mode` | `offpeak` | `offpeak` stops charging outside the window. `solar_offpeak` charges at window amps inside the window and follows solar surplus outside |
+| `schedule_start` | `22:00` | Window start in `HH:MM`, inclusive |
+| `schedule_end` | `06:00` | Window end in `HH:MM`, exclusive |
+| `schedule_days` | all days | Comma-separated weekday filter (`mon,tue,...`, three-letter or full names). Empty means all days |
+| `schedule_timezone` | *(empty)* | Explicit IANA timezone required when the schedule is enabled, e.g. `Asia/Bangkok` |
+| `schedule_amps` | `0` | Current limit inside the window. `0` uses `max_amps` |
+
+Scheduled charging uses an explicit timezone and an `HH:MM` window. Start is
+inclusive and end is exclusive. If start is later than end the window crosses
+midnight and belongs to the weekday it starts on, so `schedule_days: mon`
+covers Monday 22:00 through Tuesday 06:00. In `offpeak` mode charging is stopped
+outside the window and resumed inside it, including transactions started outside
+the window. In `solar_offpeak` mode the window forces `schedule_amps`, while
+outside the window normal solar surplus and low-surplus behaviour applies.
+Stale energy data still reverts to safe amps first, and the contactor cooldown
+applies. Manual overrides are skipped inside and outside the window.
 
 With `low_surplus_action: stop`, use a consumption sensor that excludes the
 charger's own load. A sensor that includes the charger makes the surplus drop
