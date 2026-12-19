@@ -11,6 +11,8 @@ Home Assistant app for [panya-charge-oss](https://github.com/CTM-Labs/panya-char
 
 See [docs/add-on-install.md](../docs/add-on-install.md) for step-by-step instructions.
 
+Thai install guide: [คู่มือการติดตั้งฉบับภาษาไทย](../docs/add-on-install.th.md) and [Thai README](../README.th.md).
+
 ## License
 
 Apache 2.0 — see [LICENSE](../LICENSE)

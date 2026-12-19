@@ -1,0 +1,63 @@
+configuration:
+  base_topic:
+    name: หัวข้อหลักของ MQTT
+    description: คำนำหน้าหัวข้อหลักของ MQTT ต้องเป็นค่าเฉพาะเมื่อใช้ CSMS หลายตัวบนบรอกเกอร์ตัวเดียว
+  client_id:
+    name: รหัสไคลเอ็นต์
+    description: รหัสไคลเอ็นต์ของ MQTT
+  log_level:
+    name: ระดับบันทึกข้อมูล
+    description: "ความละเอียดของบันทึกข้อมูล: debug, info, warn หรือ error"
+  log_format:
+    name: รูปแบบบันทึกข้อมูล
+    description: "รูปแบบผลลัพธ์ของบันทึกข้อมูล: text หรือ json"
+  min_amps:
+    name: กระแสไฟฟ้าต่ำสุด (A)
+    description: กระแสไฟฟ้าในการชาร์จต่ำสุดในหน่วยแอมป์ ตาม IEC 61851 ต้องมีค่าไม่ต่ำกว่า 6 A
+  max_amps:
+    name: กระแสไฟฟ้าสูงสุด (A)
+    description: กระแสไฟฟ้าในการชาร์จสูงสุดในหน่วยแอมป์ ตามข้อจำกัดของ Type 2 และ 22 kW แบบเฟสเดี่ยว
+  default_amps:
+    name: กระแสไฟฟ้าค่าเริ่มต้น (A)
+    description: กระแสไฟฟ้าที่ใช้เมื่อเครื่องชาร์จเชื่อมต่อครั้งแรก หรือเมื่อการชาร์จแบบอัจฉริยะลดกลับไปใช้ค่าเริ่มต้น
+  contactor_cooldown_sec:
+    name: ช่วงล็อกคอนแทคเตอร์ (วินาที)
+    description: วินาทีต่ำสุดระหว่างคำสั่งเริ่มและคำสั่งหยุดเพื่อป้องกันคอนแทคเตอร์ของเครื่องชาร์จ
+  disconnect_threshold_sec:
+    name: เกณฑ์การตัดการเชื่อมต่อ MQTT (วินาที)
+    description: วินาทีที่ไม่มีข้อมูล MQTT ก่อนจะเปลี่ยนกลับไปใช้สถานะปลอดภัย (min_amps)
+  solar_threshold_w:
+    name: เกณฑ์การผลิตพลังงานแสงอาทิตย์ (วัตต์)
+    description: เกณฑ์การผลิตพลังงานแสงอาทิตย์เป็นวัตต์ การชาร์จจะหยุดเมื่อการผลิตพลังงานแสงอาทิตย์ต่ำกว่าค่านี้อย่างต่อเนื่อง ค่า 0 ปิดเกณฑ์นี้
+  low_surplus_action:
+    name: การทำงานเมื่อพลังงานส่วนเกินต่ำ
+    description: "สิ่งที่เกิดขึ้นเมื่อพลังงานส่วนเกินต่ำกว่า min_amps ติดต่อกันประมาณ 30 วินาที ค่า min_amps ให้ชาร์จต่อในกระแสต่ำสุด ค่า stop หยุดธุรกรรมและเริ่มใหม่เมื่อพลังงานส่วนเกินฟื้นตัว"
+  tariff_grid_price:
+    name: ราคาไฟฟ้าจากกริดต่อ kWh
+    description: ราคาไฟฟ้าจากกริดต่อ kWh ในสกุลเงิน tariff_currency
+  tariff_export_price:
+    name: ราคาไฟฟ้าเมื่อส่งออกต่อ kWh
+    description: ราคาไฟฟ้าเมื่อส่งออกต่อ kWh ในสกุลเงิน tariff_currency
+  tariff_currency:
+    name: สกุลเงินของราคาไฟฟ้า
+    description: รหัสสกุลเงินของราคาไฟฟ้า เช่น THB
+  grid_entity_id:
+    name: รหัสเอนทิตีกำลังไฟฟ้าของกริด
+    description: รหัสเอนทิตีกำลังไฟฟ้าของกริด เช่น sensor.grid_power ค่าบวกหมายถึงนำเข้า ค่าลบหมายถึงส่งออก (พลังงานส่วนเกิน)
+  solar_entity_id:
+    name: รหัสเอนทิตีการผลิตพลังงานแสงอาทิตย์
+    description: รหัสเอนทิตีการผลิตพลังงานแสงอาทิตย์ เช่น sensor.enphase_envoy_current_power_production
+  consumption_entity_id:
+    name: รหัสเอนทิตีการบริโภคไฟฟ้าในบ้านทั้งหมด
+    description: รหัสเอนทิตีการบริโภคไฟฟ้าในบ้านทั้งหมด เช่น sensor.enphase_envoy_home_power_consumption
+  mqtt_broker:
+    name: บรอกเกอร์ MQTT
+    description: ที่อยู่ของบรอกเกอร์ MQTT เว้นว่างไว้เพื่อเติมค่าอัตโนมัติจาก HA Services API
+  mqtt_username:
+    name: ชื่อผู้ใช้บรอกเกอร์ MQTT
+    description: ชื่อผู้ใช้ของบรอกเกอร์ MQTT เว้นว่างไว้เพื่อเติมค่าอัตโนมัติจาก HA Services API
+  mqtt_password:
+    name: รหัสผ่านบรอกเกอร์ MQTT
+    description: รหัสผ่านของบรอกเกอร์ MQTT เว้นว่างไว้เพื่อเติมค่าอัตโนมัติจาก HA Services API
+network:
+  "8887/tcp": "พอร์ต WebSocket ของ OCPP เครื่องชาร์จเชื่อมต่อกับ ws://<HA-IP>:8887/{ws}"

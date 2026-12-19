@@ -14,6 +14,8 @@
 
 Open-source OCPP 1.6-J protocol bridge for EV chargers. Connects an OCPP 1.6-J compatible charger to Home Assistant, enabling smart charging with solar surplus optimization.
 
+Thai documentation: [Thai README](README.th.md) and [Thai install guide](docs/add-on-install.th.md).
+
 ## What It Does
 
 - **OCPP 1.6-J CSMS** — WebSocket server for EV charger connectivity

@@ -1,0 +1,63 @@
+configuration:
+  base_topic:
+    name: Base Topic
+    description: Top-level MQTT topic prefix. Must be unique if running multiple CSMS instances on the same broker.
+  client_id:
+    name: Client ID
+    description: MQTT client identifier.
+  log_level:
+    name: Log Level
+    description: "Log verbosity: debug, info, warn, or error."
+  log_format:
+    name: Log Format
+    description: "Output format: text or json."
+  min_amps:
+    name: Minimum Current (A)
+    description: Minimum charging current in amps. Per IEC 61851, must be at least 6 A.
+  max_amps:
+    name: Maximum Current (A)
+    description: Maximum charging current in amps. Per Type 2 / 22 kW single-phase limit.
+  default_amps:
+    name: Default Current (A)
+    description: Current applied when the charger first connects or when smart charging falls back.
+  contactor_cooldown_sec:
+    name: Contactor Cooldown (seconds)
+    description: Minimum seconds between start/stop commands to protect the charger contactor.
+  disconnect_threshold_sec:
+    name: MQTT Disconnect Threshold (seconds)
+    description: Seconds without MQTT data before falling back to safe state (min_amps).
+  solar_threshold_w:
+    name: Solar Threshold (W)
+    description: Solar gate threshold in watts. Charging stops while solar production stays below this value. 0 disables the gate.
+  low_surplus_action:
+    name: Low Surplus Action
+    description: "What happens when surplus stays below min_amps for about 30 seconds. min_amps keeps charging at minimum current. stop stops the transaction and restarts it when surplus recovers."
+  tariff_grid_price:
+    name: Grid Tariff Price
+    description: Grid electricity price per kWh in tariff_currency.
+  tariff_export_price:
+    name: Export Tariff Price
+    description: Export electricity price per kWh in tariff_currency.
+  tariff_currency:
+    name: Tariff Currency
+    description: "Currency code for tariff prices (e.g. THB)."
+  grid_entity_id:
+    name: Grid Power Entity ID
+    description: Grid power entity ID (e.g. sensor.grid_power). Positive = importing, negative = exporting (surplus).
+  solar_entity_id:
+    name: Solar Production Entity ID
+    description: Solar production entity ID (e.g. sensor.enphase_envoy_current_power_production).
+  consumption_entity_id:
+    name: Home Consumption Entity ID
+    description: Whole-home consumption entity ID (e.g. sensor.enphase_envoy_home_power_consumption).
+  mqtt_broker:
+    name: MQTT Broker
+    description: MQTT broker address. Leave empty to auto-populate from Home Assistant Services API.
+  mqtt_username:
+    name: MQTT Username
+    description: MQTT username. Leave empty to auto-populate from Home Assistant Services API.
+  mqtt_password:
+    name: MQTT Password
+    description: MQTT password. Leave empty to auto-populate from Home Assistant Services API.
+network:
+  "8887/tcp": "OCPP WebSocket port. Chargers connect to ws://<HA-IP>:8887/{ws}"
