@@ -462,3 +462,77 @@ func TestValidation_Voltage(t *testing.T) {
 		}
 	}
 }
+
+func TestTariffTOUWindowsValidation(t *testing.T) {
+	valid := func(t *testing.T, mutate func(*Config)) {
+		t.Helper()
+		cfg := defaultConfig()
+		cfg.Charging.Schedule.Timezone = "Asia/Bangkok"
+		cfg.Tariff.TOUWindows = []TOUWindowConfig{
+			{Start: "06:00", End: "22:00", PricePerKWh: 4.20},
+			{Start: "22:00", End: "06:00", PricePerKWh: 2.80},
+		}
+		mutate(cfg)
+		if err := cfg.validate(); err != nil {
+			t.Errorf("validate: %v", err)
+		}
+	}
+	invalid := func(t *testing.T, mutate func(*Config)) {
+		t.Helper()
+		cfg := defaultConfig()
+		cfg.Charging.Schedule.Timezone = "Asia/Bangkok"
+		cfg.Tariff.TOUWindows = []TOUWindowConfig{{Start: "22:00", End: "06:00", PricePerKWh: 2.80}}
+		mutate(cfg)
+		if err := cfg.validate(); err == nil {
+			t.Error("validate succeeded, want error")
+		}
+	}
+
+	valid(t, func(cfg *Config) {})
+	valid(t, func(cfg *Config) { cfg.Tariff.TOUWindows = nil })
+	valid(t, func(cfg *Config) { cfg.Tariff.TOUWindows[0].PricePerKWh = 0 })
+
+	invalid(t, func(cfg *Config) { cfg.Tariff.TOUWindows[0].PricePerKWh = -1 })
+	invalid(t, func(cfg *Config) { cfg.Tariff.TOUWindows[0].Start = "bad" })
+	invalid(t, func(cfg *Config) { cfg.Tariff.TOUWindows[0].Start = "24:00" })
+	invalid(t, func(cfg *Config) { cfg.Tariff.TOUWindows[0].End = "22:00" })
+	invalid(t, func(cfg *Config) {
+		cfg.Tariff.TOUWindows[0].Start = "22:00"
+		cfg.Tariff.TOUWindows[0].End = "22:00"
+	})
+	invalid(t, func(cfg *Config) { cfg.Charging.Schedule.Timezone = "" })
+	invalid(t, func(cfg *Config) { cfg.Charging.Schedule.Timezone = "Not/AZone" })
+}
+
+func TestLoad_YAMLTOUWindows(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	data := `
+charging:
+  schedule:
+    timezone: Asia/Bangkok
+tariff:
+  grid_price_per_kwh: 4.20
+  export_price_per_kwh: 2.20
+  currency: THB
+  tou_windows:
+    - start: "06:00"
+      end: "22:00"
+      price_per_kwh: 4.20
+    - start: "22:00"
+      end: "06:00"
+      price_per_kwh: 2.80
+`
+	if err := os.WriteFile(path, []byte(data), 0644); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if len(cfg.Tariff.TOUWindows) != 2 {
+		t.Fatalf("TOUWindows len = %d, want 2", len(cfg.Tariff.TOUWindows))
+	}
+	if cfg.Tariff.TOUWindows[1].Start != "22:00" || cfg.Tariff.TOUWindows[1].End != "06:00" || cfg.Tariff.TOUWindows[1].PricePerKWh != 2.80 {
+		t.Errorf("TOUWindows[1] = %+v, want 22:00-06:00 at 2.80", cfg.Tariff.TOUWindows[1])
+	}
+}

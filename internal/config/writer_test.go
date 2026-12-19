@@ -157,3 +157,27 @@ func containsSubset(data, subset []byte) bool {
 	}
 	return false
 }
+func TestWriteAtomic_RoundTripsTOUWindows(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+
+	cfg := defaultConfig()
+	cfg.Charging.Schedule.Timezone = "Asia/Bangkok"
+	cfg.Tariff.TOUWindows = []TOUWindowConfig{
+		{Start: "22:00", End: "06:00", PricePerKWh: 2.80},
+	}
+
+	if err := WriteAtomic(path, cfg); err != nil {
+		t.Fatalf("WriteAtomic: %v", err)
+	}
+	loaded, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if len(loaded.Tariff.TOUWindows) != 1 {
+		t.Fatalf("TOUWindows len = %d, want 1", len(loaded.Tariff.TOUWindows))
+	}
+	if loaded.Tariff.TOUWindows[0].PricePerKWh != 2.80 {
+		t.Errorf("TOUWindows[0].PricePerKWh = %v, want 2.80", loaded.Tariff.TOUWindows[0].PricePerKWh)
+	}
+}

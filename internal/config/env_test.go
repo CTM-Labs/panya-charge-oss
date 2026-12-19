@@ -305,3 +305,33 @@ func TestEnvOverrides_MQTTTopicsEmptyDoesNotClear(t *testing.T) {
 			cfg.MQTT.Topics["grid_power"], "grid/power")
 	}
 }
+
+func TestEnvOverrides_TariffTOUWindows(t *testing.T) {
+	t.Setenv("PANYA_CHARGING_SCHEDULE_TIMEZONE", "Asia/Bangkok")
+	t.Setenv("PANYA_TARIFF_TOU_WINDOWS", "22:00-06:00=2.80, 06:00-22:00=4.20")
+
+	cfg, err := Load("/nonexistent/config.yaml")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	want := []TOUWindowConfig{
+		{Start: "22:00", End: "06:00", PricePerKWh: 2.80},
+		{Start: "06:00", End: "22:00", PricePerKWh: 4.20},
+	}
+	if len(cfg.Tariff.TOUWindows) != len(want) {
+		t.Fatalf("TOUWindows = %+v, want %+v", cfg.Tariff.TOUWindows, want)
+	}
+	for i := range want {
+		if cfg.Tariff.TOUWindows[i] != want[i] {
+			t.Errorf("TOUWindows[%d] = %+v, want %+v", i, cfg.Tariff.TOUWindows[i], want[i])
+		}
+	}
+}
+
+func TestEnvOverrides_TariffTOUWindowsInvalid(t *testing.T) {
+	t.Setenv("PANYA_TARIFF_TOU_WINDOWS", "22:00-06:00")
+
+	if _, err := Load("/nonexistent/config.yaml"); err == nil {
+		t.Error("Load succeeded, want error for malformed PANYA_TARIFF_TOU_WINDOWS")
+	}
+}

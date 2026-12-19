@@ -169,19 +169,21 @@ func New(cfg config.Config) (*CSMS, error) {
 	// live grid reading. NoOpEnergySource reports stale, so without energy
 	// entities everything is attributed to grid.
 	tariff := cfg.Tariff
-	if tariff.GridPricePerKWh == 0 && tariff.ExportPricePerKWh == 0 && tariff.Currency == "" {
+	if tariff.GridPricePerKWh == 0 && tariff.ExportPricePerKWh == 0 && tariff.Currency == "" && len(tariff.TOUWindows) == 0 {
 		// Fully unset (e.g. built via csmsfactory without config.Load) — apply
 		// the same defaults config.Load would have.
 		tariff = config.TariffConfig{GridPricePerKWh: 4.20, ExportPricePerKWh: 2.20, Currency: "THB"}
 	}
+	savingsTariff, err := tariff.SavingsTariff(cfg.Charging.Schedule.Timezone)
+	if err != nil {
+		publisher.Close()
+		return nil, fmt.Errorf("tariff: %w", err)
+	}
 	savingsTracker := savings.NewTracker(
-		savings.Tariff{
-			GridPricePerKWh:   tariff.GridPricePerKWh,
-			ExportPricePerKWh: tariff.ExportPricePerKWh,
-			Currency:          tariff.Currency,
-		},
+		savingsTariff,
 		energy.GetGridPowerW,
 		func() bool { return !energy.IsGridStale(staleTimeout) },
+		time.Now,
 	)
 	publisher.SetCurrencyGetter(func() string { return tariff.Currency })
 	savingsCh := emitter.Subscribe()

@@ -11,6 +11,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/CTM-Labs/panya-charge-oss/internal/domain/savings"
 	"github.com/CTM-Labs/panya-charge-oss/internal/domain/smartcharging"
 )
 
@@ -25,10 +26,29 @@ type Config struct {
 }
 
 // TariffConfig holds electricity prices used to estimate money savings.
+// GridPricePerKWh is the default/baseline rate outside TOUWindows.
 type TariffConfig struct {
-	GridPricePerKWh   float64 `yaml:"grid_price_per_kwh"`
-	ExportPricePerKWh float64 `yaml:"export_price_per_kwh"`
-	Currency          string  `yaml:"currency"`
+	GridPricePerKWh   float64           `yaml:"grid_price_per_kwh"`
+	ExportPricePerKWh float64           `yaml:"export_price_per_kwh"`
+	Currency          string            `yaml:"currency"`
+	TOUWindows        []TOUWindowConfig `yaml:"tou_windows"`
+}
+
+// TOUWindowConfig is a time-of-day tariff window. Times use the configured
+// charging.schedule.timezone.
+type TOUWindowConfig struct {
+	Start       string  `yaml:"start"`
+	End         string  `yaml:"end"`
+	PricePerKWh float64 `yaml:"price_per_kwh"`
+}
+
+// SavingsTariff converts the tariff config into a validated savings tariff.
+func (t TariffConfig) SavingsTariff(timezone string) (savings.Tariff, error) {
+	windows := make([]savings.TariffWindow, len(t.TOUWindows))
+	for i, w := range t.TOUWindows {
+		windows[i] = savings.TariffWindow{Start: w.Start, End: w.End, PricePerKWh: w.PricePerKWh}
+	}
+	return savings.NewTariff(t.GridPricePerKWh, t.ExportPricePerKWh, t.Currency, timezone, windows)
 }
 
 type EnergyConfig struct {
@@ -110,7 +130,9 @@ func Load(path string) (*Config, error) {
 		}
 	}
 
-	applyEnvOverrides(cfg)
+	if err := applyEnvOverrides(cfg); err != nil {
+		return nil, err
+	}
 
 	if err := cfg.validate(); err != nil {
 		return nil, err
@@ -176,7 +198,7 @@ func defaultConfig() *Config {
 	}
 }
 
-func applyEnvOverrides(cfg *Config) {
+func applyEnvOverrides(cfg *Config) error {
 	strOverrides := map[string]*string{
 		"PANYA_MQTT_BROKER":                       &cfg.MQTT.Broker,
 		"PANYA_MQTT_CLIENT_ID":                    &cfg.MQTT.ClientID,
@@ -250,6 +272,14 @@ func applyEnvOverrides(cfg *Config) {
 		}
 	}
 
+	if val := os.Getenv("PANYA_TARIFF_TOU_WINDOWS"); val != "" {
+		windows, err := parseTOUWindowsEnv(val)
+		if err != nil {
+			return fmt.Errorf("parse PANYA_TARIFF_TOU_WINDOWS: %w", err)
+		}
+		cfg.Tariff.TOUWindows = windows
+	}
+
 	if val := os.Getenv("PANYA_CHARGING_SCHEDULE_DAYS"); val != "" {
 		days := []string{}
 		for _, day := range strings.Split(val, ",") {
@@ -270,6 +300,37 @@ func applyEnvOverrides(cfg *Config) {
 			cfg.MQTT.Topics[topicKey] = val
 		}
 	}
+	return nil
+}
+
+// parseTOUWindowsEnv parses comma-separated windows in the form
+// HH:MM-HH:MM=price (for example "22:00-06:00=2.80,06:00-22:00=4.20").
+func parseTOUWindowsEnv(s string) ([]TOUWindowConfig, error) {
+	var windows []TOUWindowConfig
+	for _, entry := range strings.Split(s, ",") {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		spec, priceSpec, ok := strings.Cut(entry, "=")
+		if !ok {
+			return nil, fmt.Errorf("window %q missing =price", entry)
+		}
+		start, end, ok := strings.Cut(spec, "-")
+		if !ok {
+			return nil, fmt.Errorf("window %q missing start-end", entry)
+		}
+		price, err := strconv.ParseFloat(strings.TrimSpace(priceSpec), 64)
+		if err != nil {
+			return nil, fmt.Errorf("window %q invalid price: %w", entry, err)
+		}
+		windows = append(windows, TOUWindowConfig{
+			Start:       strings.TrimSpace(start),
+			End:         strings.TrimSpace(end),
+			PricePerKWh: price,
+		})
+	}
+	return windows, nil
 }
 
 func (c *Config) validate() error {
@@ -295,12 +356,8 @@ func (c *Config) validate() error {
 	if c.Charging.Voltage <= 0 {
 		return fmt.Errorf("charging.voltage must be > 0, got %d", c.Charging.Voltage)
 	}
-	if c.Tariff.GridPricePerKWh < 0 || c.Tariff.ExportPricePerKWh < 0 {
-		return fmt.Errorf("tariff prices must be >= 0, got grid %f export %f",
-			c.Tariff.GridPricePerKWh, c.Tariff.ExportPricePerKWh)
-	}
-	if c.Tariff.Currency == "" {
-		return fmt.Errorf("tariff.currency must not be empty")
+	if _, err := c.Tariff.SavingsTariff(c.Charging.Schedule.Timezone); err != nil {
+		return fmt.Errorf("tariff: %w", err)
 	}
 	switch c.Charging.LowSurplusAction {
 	case "min_amps", "stop":

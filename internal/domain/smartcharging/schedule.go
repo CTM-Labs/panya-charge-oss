@@ -34,11 +34,11 @@ func NewSchedule(mode, start, end string, days []string, timezone string) (*Sche
 	if err != nil {
 		return nil, err
 	}
-	startMin, err := parseMinutesOfDay(start)
+	startMin, err := ParseMinutesOfDay(start)
 	if err != nil {
 		return nil, err
 	}
-	endMin, err := parseMinutesOfDay(end)
+	endMin, err := ParseMinutesOfDay(end)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +84,8 @@ func parseScheduleMode(s string) (ScheduleMode, error) {
 	}
 }
 
-func parseMinutesOfDay(s string) (int, error) {
+// ParseMinutesOfDay parses HH:MM into minutes since midnight.
+func ParseMinutesOfDay(s string) (int, error) {
 	s = strings.TrimSpace(s)
 	if len(s) != 5 || s[2] != ':' || s[0] < '0' || s[0] > '9' || s[1] < '0' || s[1] > '9' || s[3] < '0' || s[3] > '9' || s[4] < '0' || s[4] > '9' {
 		return 0, fmt.Errorf("invalid schedule time %q (want HH:MM)", s)
