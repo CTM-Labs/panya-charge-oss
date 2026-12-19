@@ -444,8 +444,8 @@ func (c *CSMS) ChargingState() pkgcsms.ChargingState {
 	}
 }
 
-// runSavingsTracker drains the internal emitter for meter and session-end
-// events, feeding the savings tracker and publishing the resulting HA values.
+// runSavingsTracker drains the internal emitter for session and meter events,
+// feeding the savings tracker and publishing the resulting HA values.
 func (c *CSMS) runSavingsTracker(ctx context.Context) {
 	for {
 		select {
@@ -456,13 +456,15 @@ func (c *CSMS) runSavingsTracker(ctx context.Context) {
 				return
 			}
 			switch e := ev.(type) {
+			case pkgcsms.TransactionStarted:
+				c.savings.OnSessionStart(e.ChargerID, e.MeterStartWh)
 			case pkgcsms.MeterValue:
 				c.savings.OnMeter(e.ChargerID, e.EnergyWh)
 				sess := c.savings.Session(e.ChargerID)
 				c.publisher.PublishSessionSavings(e.ChargerID, sess.Savings)
 				c.publisher.PublishMonthSavings(c.savings.Month().Savings)
 			case pkgcsms.TransactionStopped:
-				final := c.savings.OnSessionEnd(e.ChargerID)
+				final := c.savings.OnSessionEnd(e.ChargerID, e.MeterStopWh)
 				c.publisher.PublishSessionSavings(e.ChargerID, final.Savings)
 				c.publisher.PublishMonthSavings(c.savings.Month().Savings)
 			}
