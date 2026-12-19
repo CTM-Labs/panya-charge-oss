@@ -50,6 +50,9 @@ configuration:
   consumption_entity_id:
     name: รหัสเอนทิตีการบริโภคไฟฟ้าในบ้านทั้งหมด
     description: รหัสเอนทิตีการบริโภคไฟฟ้าในบ้านทั้งหมด เช่น sensor.enphase_envoy_home_power_consumption
+  forecast_entity_id:
+    name: รหัสเอนทิตีการพยากรณ์กำลังไฟฟ้าพลังงานแสงอาทิตย์
+    description: รหัสเอนทิตีการพยากรณ์กำลังไฟฟ้าพลังงานแสงอาทิตย์ที่ใช้เป็นค่าสำรองเมื่อเซนเซอร์การผลิตエネルギーไม่พร้อมหรือมีข้อมูลเก่า เช่น sensor.solcast_pv_forecast_power_now หรือ sensor.power_production_now ต้องมี consumption_entity_id ด้วย
   mqtt_broker:
     name: บรอกเกอร์ MQTT
     description: ที่อยู่ของบรอกเกอร์ MQTT เว้นว่างไว้เพื่อเติมค่าอัตโนมัติจาก HA Services API
