@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>panya-charge-oss · Charge your EV from spare solar with Home Assistant</title>
+<meta name="description" content="Open-source OCPP 1.6-J bridge and solar-surplus EV charger controller for Home Assistant. Go, Home Assistant app, LAN-only. Alpha v0.4.1.">
+<meta name="theme-color" content="#055C29">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="preload" href="assets/fonts/plus-jakarta-sans-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/ibm-plex-sans-thai-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script>
+/* Apply the saved / requested language before first paint to avoid a flash. */
+(function(){try{var q=new URLSearchParams(location.search).get("lang");var l=(q==="th"||q==="en")?q:localStorage.getItem("pco-lang");if(l==="th"){document.documentElement.lang="th";document.documentElement.classList.add("pre-th");}}catch(e){}})();
+</script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#top" aria-label="panya-charge-oss">
+      <img src="assets/logo.png" alt="" width="40" height="40" class="brand-logo">
+      <span class="brand-name">panya-charge-oss</span>
+      <span class="badge-alpha">Alpha v0.4.1</span>
+    </a>
+    <nav class="nav" aria-label="Sections" data-i18n-aria="navLabel">
+      <a href="#how" data-i18n="navHow">How it works</a>
+      <a href="#screens" data-i18n="navScreens">Screenshots</a>
+      <a href="#install" data-i18n="navInstall">Install</a>
+      <a href="#alpha" data-i18n="navAlpha">Alpha status</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language / ภาษา">
+      <button type="button" data-lang="en" aria-pressed="true" lang="en">EN</button>
+      <button type="button" data-lang="th" aria-pressed="false" lang="th">ไทย</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- HERO -->
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="wrap hero-in">
+      <div class="hero-copy">
+        <p class="kicker"><span class="dot" aria-hidden="true"></span><span data-i18n="heroKicker">Open source · Apache-2.0 · Home Assistant app · LAN-only</span></p>
+        <h1 id="hero-title" data-i18n-html="heroTitle">Charge your EV with <span class="hl">spare solar</span></h1>
+        <p class="lead" data-i18n="heroLead">panya-charge-oss is an open-source OCPP 1.6-J bridge that connects your EV charger to Home Assistant and adjusts the charging current to follow your solar surplus.</p>
+        <ul class="chips" aria-label="Key facts" data-i18n-aria="chipsLabel">
+          <li>OCPP 1.6-J</li>
+          <li>MQTT Discovery</li>
+          <li data-i18n="chipAdjust">6–32 A · every 10 s</li>
+          <li data-i18n="chipStack">Go · HA app</li>
+        </ul>
+        <div class="cta">
+          <a class="btn btn-primary" href="https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FCTM-Labs%2Fpanya-charge-oss" target="_blank" rel="noopener">
+            <svg class="ico-ha" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 2.5 11h2.7v9.2h5.1v-5.6h3.4v5.6h5.1V11h2.7z" fill="currentColor"/><path d="M13.4 8.2 10.2 13h2.1l-.7 3.6 3.3-4.9h-2.1z" fill="#F9B808"/></svg>
+            <span class="btn-txt"><small data-i18n="ctaMyhaSmall">My Home Assistant</small><strong data-i18n="ctaMyha">Add app repository</strong></span>
+            <svg class="ico-ext" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/CTM-Labs/panya-charge-oss" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02A9.6 9.6 0 0 1 12 6.8c.85 0 1.7.11 2.5.34 1.9-1.29 2.74-1.02 2.74-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>
+            <span data-i18n="ctaRepo">GitHub Repository</span>
+          </a>
+        </div>
+        <p class="hero-note" data-i18n="heroNote">Needs the Mosquitto broker app in Home Assistant · Alpha software, please read the status note below</p>
+      </div>
+      <div class="hero-art">
+        <div class="logo-card">
+          <img src="assets/logo.png" width="512" height="512" alt="Panya Charge app logo: a green plant with a leaf and a charging plug under a yellow sun" data-i18n-alt="logoAlt" fetchpriority="high">
+        </div>
+        <div class="flow" aria-label="Data flow" data-i18n-aria="flowLabel">
+          <span class="flow-node" data-i18n="flowCharger">EV charger</span>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <span class="flow-node flow-core">panya-charge-oss</span>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <span class="flow-node">Home Assistant</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="section" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="kicker" data-i18n="howKicker">How it works &amp; safety</p>
+        <h2 id="how-title" data-i18n="howTitle">Solar surplus in, charging current out</h2>
+        <p class="sec-sub" data-i18n="howSub">Every 10 seconds the bridge reads your energy sensors and sets the charger's current limit to match the spare solar.</p>
+      </header>
+
+      <ol class="pipeline" aria-label="How data flows" data-i18n-aria="pipeLabel">
+        <li><span class="p-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></g></svg></span><strong data-i18n="pipe1t">EV charger</strong><small data-i18n="pipe1s">OCPP 1.6-J over WebSocket</small></li>
+        <li><span class="p-ico p-core" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g></svg></span><strong>panya-charge-oss</strong><small data-i18n="pipe2s">Go · Home Assistant app · port 8887</small></li>
+        <li><span class="p-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></g></svg></span><strong>Home Assistant</strong><small data-i18n="pipe3s">MQTT Discovery · energy sensors</small></li>
+      </ol>
+
+      <div class="cards">
+        <article class="card">
+          <span class="c-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></g></svg></span>
+          <h3 data-i18n="f1t">OCPP 1.6-J server</h3>
+          <p data-i18n="f1b">A built-in WebSocket server on port 8887 acts as the charger's CSMS. Point your charger at:</p>
+          <div class="code-row"><code>ws://&lt;home-assistant&gt;:8887/{ws}</code><button type="button" class="copy" data-copy="ws://&lt;home-assistant&gt;:8887/{ws}" data-i18n="copy" data-i18n-aria="copyEndpoint" aria-label="Copy OCPP endpoint">Copy</button></div>
+        </article>
+        <article class="card">
+          <span class="c-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></g></svg></span>
+          <h3 data-i18n="f2t">Automatic MQTT Discovery</h3>
+          <p data-i18n="f2b">Each charger appears in Home Assistant as a device with its sensors and controls, discovered automatically. No manual entity setup.</p>
+        </article>
+        <article class="card card-sun">
+          <span class="c-ico c-ico-sun" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="#F9B808"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg></span>
+          <h3 data-i18n="f3t">Solar-surplus smart charging</h3>
+          <p data-i18n="f3b">Reads your grid, solar and consumption sensors and adjusts the charging current every 10 s, within 6–32 A, to use spare solar instead of exporting it.</p>
+        </article>
+        <article class="card">
+          <span class="c-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="#fff"/><circle cx="15" cy="12" r="2" fill="#fff"/><circle cx="7" cy="18" r="2" fill="#fff"/></g></svg></span>
+          <h3 data-i18n="f4t">Solar Threshold (solar gate)</h3>
+          <p data-i18n="f4b">Optional: set a Solar Threshold in Home Assistant. Charging stops while solar production stays below it and starts again when solar recovers. Off by default.</p>
+        </article>
+      </div>
+
+      <div class="safety">
+        <div class="safety-head">
+          <span class="c-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.2 8.3-7 10-3.8-1.7-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></g></svg></span>
+          <div><h3 data-i18n="safetyT">Safety &amp; reliability</h3><p data-i18n="safetyS">Defaults that protect the charger's contactor and keep charging predictable when data is missing.</p></div>
+        </div>
+        <ul class="safety-grid">
+          <li><span class="stat">180 s</span><strong data-i18n="s1t">Contactor cooldown</strong><span data-i18n="s1b">Waits 180 s between start/stop commands so the contactor is not switched too often.</span></li>
+          <li><span class="stat">60 s → 6 A</span><strong data-i18n="s2t">Stale-data fallback</strong><span data-i18n="s2b">If sensor readings stop updating for 60 s, charging falls back to the safe minimum of 6 A.</span></li>
+          <li><span class="stat" data-i18n="s3stat">Manual</span><strong data-i18n="s3t">Manual override</strong><span data-i18n="s3b">Switch a charger to manual mode and set the current yourself, directly from Home Assistant.</span></li>
+          <li><span class="stat">Ingress</span><strong data-i18n="s4t">Built-in status UI</strong><span data-i18n="s4b">A read-only status page opens inside Home Assistant via Ingress: OCPP URL, MQTT state, chargers and live readings.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREENSHOTS -->
+  <section class="section section-tint" id="screens" aria-labelledby="shots-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="kicker" data-i18n="shotsKicker">Screenshots</p>
+        <h2 id="shots-title" data-i18n="shotsTitle">See it in Home Assistant</h2>
+        <p class="sec-sub" data-i18n="shotsSub">Both screenshots show demo data, not a real home. Select an image to enlarge it.</p>
+      </header>
+      <div class="shots">
+        <figure class="shot">
+          <button type="button" class="shot-btn" data-shot="status" aria-haspopup="dialog">
+            <img src="assets/webui-status-v041.png" width="720" height="913" loading="lazy" alt="Add-on status page (demo data): OCPP URL, MQTT connection, a connected demo charger, smart charging readings and energy entity IDs" data-i18n-alt="shot1Alt">
+            <span class="zoom" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2M11 8.5v5M8.5 11h5"/></g></svg></span>
+          </button>
+          <figcaption>
+            <span class="demo-tag" data-i18n="demoTag">Demo data</span>
+            <strong data-i18n="shot1t">Status page (Ingress)</strong>
+            <span data-i18n="shot1c">The read-only status page inside the app: OCPP URL with a copy button, MQTT connection, connected chargers, smart charging readings and the configured energy sensors.</span>
+          </figcaption>
+        </figure>
+        <figure class="shot">
+          <button type="button" class="shot-btn" data-shot="device" aria-haspopup="dialog">
+            <img src="assets/ha-device-page.png" width="694" height="978" loading="lazy" alt="Home Assistant device page for a demo charger (demo data): device info, sensors, and charging controls including Charging Mode and Solar Threshold" data-i18n-alt="shot2Alt">
+            <span class="zoom" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2M11 8.5v5M8.5 11h5"/></g></svg></span>
+          </button>
+          <figcaption>
+            <span class="demo-tag" data-i18n="demoTag">Demo data</span>
+            <strong data-i18n="shot2t">Charger device in Home Assistant</strong>
+            <span data-i18n="shot2c">A charger added automatically through MQTT Discovery, with its sensors (power, energy, grid, solar, consumption) and controls (Charging, Charging Mode, Solar Threshold).</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTALL -->
+  <section class="section" id="install" aria-labelledby="install-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="kicker" data-i18n="instKicker">Installation</p>
+        <h2 id="install-title" data-i18n="instTitle">Install in 4 steps</h2>
+        <p class="sec-sub" data-i18n="instSub">Works with the current Home Assistant Apps menu.</p>
+      </header>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="num" aria-hidden="true">1</span>
+          <div class="step-body">
+            <h3 data-i18n="st1t">Prepare Mosquitto and add the repository</h3>
+            <p data-i18n="st1b">Make sure the Mosquitto broker app is installed and running. Then add the panya-charge-oss repository with the My Home Assistant button, or manually in this menu path:</p>
+            <div class="path" aria-label="Settings → Apps → Install app → Menu (top right) → Repositories → Add" data-i18n-aria="pathAria">
+              <span>Settings</span><i aria-hidden="true">→</i><span>Apps</span><i aria-hidden="true">→</i><span>Install app</span><i aria-hidden="true">→</i><span data-i18n="menuTR">Menu (top right)</span><i aria-hidden="true">→</i><span>Repositories</span><i aria-hidden="true">→</i><span>Add</span>
+            </div>
+            <div class="code-row"><code>https://github.com/CTM-Labs/panya-charge-oss</code><button type="button" class="copy" data-copy="https://github.com/CTM-Labs/panya-charge-oss" data-i18n="copy" data-i18n-aria="copyRepo" aria-label="Copy repository URL">Copy</button></div>
+            <a class="btn btn-primary btn-sm" href="https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FCTM-Labs%2Fpanya-charge-oss" target="_blank" rel="noopener">
+              <svg class="ico-ha" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 2.5 11h2.7v9.2h5.1v-5.6h3.4v5.6h5.1V11h2.7z" fill="currentColor"/><path d="M13.4 8.2 10.2 13h2.1l-.7 3.6 3.3-4.9h-2.1z" fill="#F9B808"/></svg>
+              <span class="btn-txt"><small data-i18n="ctaMyhaSmall">My Home Assistant</small><strong data-i18n="ctaMyha">Add app repository</strong></span>
+            </a>
+          </div>
+        </li>
+        <li class="step">
+          <span class="num" aria-hidden="true">2</span>
+          <div class="step-body">
+            <h3 data-i18n="st2t">Install and configure panya-charge-oss</h3>
+            <p data-i18n="st2b">Open Panya Charge OSS from the app store and select Install. In the Configuration tab, set the entity IDs of your grid, solar and consumption sensors, then start the app.</p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="num" aria-hidden="true">3</span>
+          <div class="step-body">
+            <h3 data-i18n="st3t">Point your charger to the bridge</h3>
+            <p data-i18n="st3b">In your OCPP 1.6-J charger's settings, set the CSMS / OCPP URL to this address, replacing &lt;home-assistant&gt; with the address of your Home Assistant machine on your LAN:</p>
+            <div class="code-row"><code>ws://&lt;home-assistant&gt;:8887/{ws}</code><button type="button" class="copy" data-copy="ws://&lt;home-assistant&gt;:8887/{ws}" data-i18n="copy" data-i18n-aria="copyEndpoint" aria-label="Copy OCPP endpoint">Copy</button></div>
+          </div>
+        </li>
+        <li class="step">
+          <span class="num" aria-hidden="true">4</span>
+          <div class="step-body">
+            <h3 data-i18n="st4t">Check the status and the entities</h3>
+            <p data-i18n="st4b">Open the Ingress status UI (Open Web UI on the app page) and check that MQTT is connected and the charger is listed. Then confirm the charger device and its entities appear in Home Assistant.</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ALPHA -->
+  <section class="section section-alpha" id="alpha" aria-labelledby="alpha-title">
+    <div class="wrap">
+      <div class="alpha" role="note">
+        <div class="alpha-head">
+          <span class="alpha-badge">Alpha v0.4.1</span>
+          <h2 id="alpha-title" data-i18n="alphaTitle">Please read before installing</h2>
+        </div>
+        <ul class="alpha-list">
+          <li><span class="a-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></g></svg></span><span data-i18n-html="al1"><strong>Running at home:</strong> the author is running this alpha at home on an ABB Terra AC charger. Other charger models are not tested yet.</span></li>
+          <li><span class="a-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></svg></span><span data-i18n-html="al2"><strong>LAN-only:</strong> there is no authentication or TLS. <strong>Do not expose port 8887 to the internet.</strong></span></li>
+          <li><span class="a-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></g></svg></span><span data-i18n-html="al3"><strong>Requires the Mosquitto broker app</strong> installed and running in Home Assistant.</span></li>
+          <li><span class="a-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></g></svg></span><span data-i18n-html="al4">Tried it with another OCPP 1.6-J charger? Please share your results on <a href="https://github.com/CTM-Labs/panya-charge-oss/issues" target="_blank" rel="noopener">GitHub Issues</a>.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <img src="assets/logo.png" alt="" width="56" height="56" class="foot-logo" loading="lazy">
+      <div>
+        <strong>panya-charge-oss</strong>
+        <small data-i18n="footTag">Open-source OCPP 1.6-J bridge for solar EV charging with Home Assistant.</small>
+      </div>
+    </div>
+    <nav class="foot-links" aria-label="Links" data-i18n-aria="footLinks">
+      <a href="https://github.com/CTM-Labs/panya-charge-oss" target="_blank" rel="noopener" data-i18n="footRepo">GitHub Repository</a>
+      <a href="https://github.com/CTM-Labs/panya-charge-oss/issues" target="_blank" rel="noopener">Issues</a>
+      <a href="https://panu.rocks/blog/2026-12-12-panya-charge-oss/" target="_blank" rel="noopener" data-i18n="footBlog">Blog post</a>
+      <a href="https://github.com/CTM-Labs/panya-charge-oss/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="footLicense">License: Apache-2.0</a>
+    </nav>
+  </div>
+  <div class="wrap foot-bottom">
+    <span data-i18n="footBy">Made by CTM Labs · Open source under the Apache-2.0 license</span>
+  </div>
+</footer>
+
+<dialog class="lb" id="lightbox" aria-labelledby="lb-cap">
+  <div class="lb-in">
+    <button type="button" class="lb-close" data-i18n-aria="close" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+    <img id="lb-img" src="" alt="">
+    <p class="lb-cap" id="lb-cap"><span class="demo-tag" data-i18n="demoTag">Demo data</span> <span id="lb-text"></span></p>
+  </div>
+</dialog>
+
+<div class="sr-only" role="status" aria-live="polite" id="live"></div>
+<noscript><style>.lang{display:none}</style></noscript>
+</body>
+</html>
