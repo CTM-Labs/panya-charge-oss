@@ -22,8 +22,8 @@
     <script>
         document.body.addEventListener('htmx:beforeSwap', function (event) {
             var detail = event.detail;
-            // HTMX does not swap validation errors by default.
-            if (detail.target.id === 'result' && detail.xhr.status === 400) {
+            // HTMX does not swap error responses by default.
+            if (detail.target.id === 'result' && detail.isError) {
                 detail.shouldSwap = true;
             }
         });
