@@ -1,11 +1,16 @@
 name: Deploy GitHub Pages
 
 on:
+  release:
+    types: [published]
   push:
     branches: [main]
     paths:
       - 'site/**'
       - '.github/workflows/pages.yml'
+      - 'ha-addon/config.yaml'
+      - 'CHANGELOG.md'
+      - 'scripts/generate_site_release.py'
   workflow_dispatch:
 
 permissions:
@@ -26,6 +31,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Generate site/release.json
+        env:
+          # Prefer the Actions-provided token for optional GitHub Release enrichment.
+          # Never interpolate untrusted event fields into the shell command itself.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GENERATE_SITE_RELEASE_FETCH: "1"
+        run: python3 scripts/generate_site_release.py --out site/release.json
 
       - uses: actions/configure-pages@v5
 

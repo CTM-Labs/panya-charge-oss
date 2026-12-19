@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>panya-charge-oss · Charge your EV from spare solar with Home Assistant</title>
-<meta name="description" content="Open-source OCPP 1.6-J bridge and solar-surplus EV charger controller for Home Assistant. Go, Home Assistant app, LAN-only. Alpha v0.4.1.">
+<meta name="description" content="Open-source OCPP 1.6-J bridge and solar-surplus EV charger controller for Home Assistant. Go, Home Assistant app, LAN-only. Alpha v0.5.0." data-meta-desc>
 <meta name="theme-color" content="#055C29">
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preload" href="assets/fonts/plus-jakarta-sans-var.woff2" as="font" type="font/woff2" crossorigin>
@@ -24,10 +24,11 @@
     <a class="brand" href="#top" aria-label="panya-charge-oss">
       <img src="assets/logo.png" alt="" width="40" height="40" class="brand-logo">
       <span class="brand-name">panya-charge-oss</span>
-      <span class="badge-alpha">Alpha v0.4.1</span>
+      <span class="badge-alpha" data-version-badge>Alpha v0.5.0</span>
     </a>
     <nav class="nav" aria-label="Sections" data-i18n-aria="navLabel">
       <a href="#how" data-i18n="navHow">How it works</a>
+      <a href="#whats-new" data-i18n="navWhats">What's new</a>
       <a href="#screens" data-i18n="navScreens">Screenshots</a>
       <a href="#install" data-i18n="navInstall">Install</a>
       <a href="#alpha" data-i18n="navAlpha">Alpha status</a>
@@ -96,41 +97,68 @@
         <li><span class="p-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></g></svg></span><strong>Home Assistant</strong><small data-i18n="pipe3s">MQTT Discovery · energy sensors</small></li>
       </ol>
 
-      <div class="cards">
-        <article class="card">
+      <div class="cards" data-features>
+        <article class="card" data-feature="ocpp">
           <span class="c-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></g></svg></span>
-          <h3 data-i18n="f1t">OCPP 1.6-J server</h3>
-          <p data-i18n="f1b">A built-in WebSocket server on port 8887 acts as the charger's CSMS. Point your charger at:</p>
+          <h3 data-feature-title>OCPP 1.6-J server</h3>
+          <p data-feature-body>A built-in WebSocket server on port 8887 acts as the charger's CSMS. Point your charger at:</p>
           <div class="code-row"><code>ws://&lt;home-assistant&gt;:8887/{ws}</code><button type="button" class="copy" data-copy="ws://&lt;home-assistant&gt;:8887/{ws}" data-i18n="copy" data-i18n-aria="copyEndpoint" aria-label="Copy OCPP endpoint">Copy</button></div>
         </article>
-        <article class="card">
+        <article class="card" data-feature="mqtt">
           <span class="c-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></g></svg></span>
-          <h3 data-i18n="f2t">Automatic MQTT Discovery</h3>
-          <p data-i18n="f2b">Each charger appears in Home Assistant as a device with its sensors and controls, discovered automatically. No manual entity setup.</p>
+          <h3 data-feature-title>Automatic MQTT Discovery</h3>
+          <p data-feature-body>Each charger appears in Home Assistant as a device with its sensors and controls, discovered automatically. No manual entity setup.</p>
         </article>
-        <article class="card card-sun">
+        <article class="card card-sun" data-feature="solar">
           <span class="c-ico c-ico-sun" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="#F9B808"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg></span>
-          <h3 data-i18n="f3t">Solar-surplus smart charging</h3>
-          <p data-i18n="f3b">Reads your grid, solar and consumption sensors and adjusts the charging current every 10 s, within 6–32 A, to use spare solar instead of exporting it.</p>
+          <h3 data-feature-title>Solar-surplus smart charging</h3>
+          <p data-feature-body>Reads your grid, solar and consumption sensors and adjusts the charging current every 10 s, within 6–32 A, to use spare solar instead of exporting it.</p>
         </article>
-        <article class="card">
+        <article class="card" data-feature="threshold">
           <span class="c-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="#fff"/><circle cx="15" cy="12" r="2" fill="#fff"/><circle cx="7" cy="18" r="2" fill="#fff"/></g></svg></span>
-          <h3 data-i18n="f4t">Solar Threshold (solar gate)</h3>
-          <p data-i18n="f4b">Optional: set a Solar Threshold in Home Assistant. Charging stops while solar production stays below it and starts again when solar recovers. Off by default.</p>
+          <h3 data-feature-title>Solar Threshold (solar gate)</h3>
+          <p data-feature-body>Optional: set a Solar Threshold in Home Assistant. Charging stops while solar production stays below it and starts again when solar recovers. Off by default.</p>
         </article>
       </div>
 
-      <div class="safety">
+      <div class="safety" data-safety>
         <div class="safety-head">
           <span class="c-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.2 8.3-7 10-3.8-1.7-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></g></svg></span>
-          <div><h3 data-i18n="safetyT">Safety &amp; reliability</h3><p data-i18n="safetyS">Defaults that protect the charger's contactor and keep charging predictable when data is missing.</p></div>
+          <div><h3 data-safety-title>Safety &amp; reliability</h3><p data-safety-subtitle>Defaults that protect the charger's contactor and keep charging predictable when data is missing.</p></div>
         </div>
         <ul class="safety-grid">
-          <li><span class="stat">180 s</span><strong data-i18n="s1t">Contactor cooldown</strong><span data-i18n="s1b">Waits 180 s between start/stop commands so the contactor is not switched too often.</span></li>
-          <li><span class="stat">60 s → 6 A</span><strong data-i18n="s2t">Stale-data fallback</strong><span data-i18n="s2b">If sensor readings stop updating for 60 s, charging falls back to the safe minimum of 6 A.</span></li>
-          <li><span class="stat" data-i18n="s3stat">Manual</span><strong data-i18n="s3t">Manual override</strong><span data-i18n="s3b">Switch a charger to manual mode and set the current yourself, directly from Home Assistant.</span></li>
-          <li><span class="stat">Ingress</span><strong data-i18n="s4t">Built-in status UI</strong><span data-i18n="s4b">A read-only status page opens inside Home Assistant via Ingress: OCPP URL, MQTT state, chargers and live readings.</span></li>
+          <li data-safety-item="cooldown"><span class="stat" data-safety-stat>180 s</span><strong data-safety-item-title>Contactor cooldown</strong><span data-safety-item-body>Waits 180 s between start/stop commands so the contactor is not switched too often.</span></li>
+          <li data-safety-item="stale"><span class="stat" data-safety-stat>60 s → 6 A</span><strong data-safety-item-title>Stale-data fallback</strong><span data-safety-item-body>If sensor readings stop updating for 60 s, charging falls back to the safe minimum of 6 A.</span></li>
+          <li data-safety-item="manual"><span class="stat" data-safety-stat>Manual</span><strong data-safety-item-title>Manual override</strong><span data-safety-item-body>Switch a charger to manual mode and set the current yourself, directly from Home Assistant.</span></li>
+          <li data-safety-item="ingress"><span class="stat" data-safety-stat>Ingress</span><strong data-safety-item-title>Built-in status UI</strong><span data-safety-item-body>A read-only status page opens inside Home Assistant via Ingress: OCPP URL, MQTT state, chargers and live readings.</span></li>
         </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHAT'S NEW -->
+  <section class="section section-whats" id="whats-new" aria-labelledby="whats-title" data-whats-new>
+    <div class="wrap">
+      <div class="whats">
+        <div class="whats-head">
+          <span class="whats-badge" data-whats-badge>v0.5.0</span>
+          <div>
+            <p class="kicker" data-i18n="whatsKicker">Release highlights</p>
+            <h2 id="whats-title" data-whats-title>What's new in v0.5.0</h2>
+            <p class="whats-date" data-whats-date>Released 2026-12-18</p>
+          </div>
+        </div>
+        <ul class="whats-list" data-whats-list>
+          <li>savings: report estimated money savings per session and month</li>
+          <li>a11y: raise muted and error text contrast to WCAG AA</li>
+          <li>ha-addon: correct tariff float schema so add-on stays visible in HA store</li>
+          <li>smart-charging: configurable solar threshold, synced HA entities, documented solar gate</li>
+          <li>smart-charging: make low-surplus stop real and retry cooldown-refused gate commands</li>
+        </ul>
+        <a class="whats-link" data-whats-link href="https://github.com/CTM-Labs/panya-charge-oss/releases/tag/v0.5.0" target="_blank" rel="noopener">
+          <span data-i18n="whatsLink">Full release notes on GitHub</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
       </div>
     </div>
   </section>
@@ -226,7 +254,7 @@
     <div class="wrap">
       <div class="alpha" role="note">
         <div class="alpha-head">
-          <span class="alpha-badge">Alpha v0.4.1</span>
+          <span class="alpha-badge" data-version-badge>Alpha v0.5.0</span>
           <h2 id="alpha-title" data-i18n="alphaTitle">Please read before installing</h2>
         </div>
         <ul class="alpha-list">

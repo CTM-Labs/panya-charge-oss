@@ -1,8 +1,11 @@
-/* panya-charge-oss landing page: EN/ไทย toggle, copy buttons, screenshot lightbox. No dependencies. */
+/* panya-charge-oss landing page: EN/ไทย toggle, copy buttons, screenshot lightbox,
+ * dynamic release.json + features.json. No dependencies. Safe DOM APIs only. */
 (function () {
   "use strict";
 
   var ISSUES_URL = "https://github.com/CTM-Labs/panya-charge-oss/issues";
+  var RELEASES_FALLBACK = "https://github.com/CTM-Labs/panya-charge-oss/releases";
+  var RELEASE_URL_PREFIX = "https://github.com/CTM-Labs/panya-charge-oss/";
 
   /* Static allowlist for lightbox full-size images (never assign DOM attribute text to img.src). */
   var SHOTS = {
@@ -14,7 +17,7 @@
     en: {
       title: "panya-charge-oss · Charge your EV from spare solar with Home Assistant",
       skip: "Skip to content",
-      navLabel: "Sections", navHow: "How it works", navScreens: "Screenshots", navInstall: "Install", navAlpha: "Alpha status",
+      navLabel: "Sections", navHow: "How it works", navWhats: "What's new", navScreens: "Screenshots", navInstall: "Install", navAlpha: "Alpha status",
       heroKicker: "Open source · Apache-2.0 · Home Assistant app · LAN-only",
       heroLead: "panya-charge-oss is an open-source OCPP 1.6-J bridge that connects your EV charger to Home Assistant and adjusts the charging current to follow your solar surplus.",
       chipsLabel: "Key facts", chipAdjust: "6–32 A · every 10 s", chipStack: "Go · HA app",
@@ -25,17 +28,13 @@
       howKicker: "How it works & safety", howTitle: "Solar surplus in, charging current out",
       howSub: "Every 10 seconds the bridge reads your energy sensors and sets the charger's current limit to match the spare solar.",
       pipeLabel: "How data flows", pipe1t: "EV charger", pipe1s: "OCPP 1.6-J over WebSocket", pipe2s: "Go · Home Assistant app · port 8887", pipe3s: "MQTT Discovery · energy sensors",
-      f1t: "OCPP 1.6-J server", f1b: "A built-in WebSocket server on port 8887 acts as the charger's CSMS. Point your charger at:",
-      f2t: "Automatic MQTT Discovery", f2b: "Each charger appears in Home Assistant as a device with its sensors and controls, discovered automatically. No manual entity setup.",
-      f3t: "Solar-surplus smart charging", f3b: "Reads your grid, solar and consumption sensors and adjusts the charging current every 10 s, within 6–32 A, to use spare solar instead of exporting it.",
-      f4t: "Solar Threshold (solar gate)", f4b: "Optional: set a Solar Threshold in Home Assistant. Charging stops while solar production stays below it and starts again when solar recovers. Off by default.",
       copy: "Copy", copied: "Copied", copyFail: "Select & copy", copyEndpoint: "Copy OCPP endpoint", copyRepo: "Copy repository URL",
       copiedLive: "Copied to clipboard",
-      safetyT: "Safety & reliability", safetyS: "Defaults that protect the charger's contactor and keep charging predictable when data is missing.",
-      s1t: "Contactor cooldown", s1b: "Waits 180 s between start/stop commands so the contactor is not switched too often.",
-      s2t: "Stale-data fallback", s2b: "If sensor readings stop updating for 60 s, charging falls back to the safe minimum of 6 A.",
-      s3stat: "Manual", s3t: "Manual override", s3b: "Switch a charger to manual mode and set the current yourself, directly from Home Assistant.",
-      s4t: "Built-in status UI", s4b: "A read-only status page opens inside Home Assistant via Ingress: OCPP URL, MQTT state, chargers and live readings.",
+      whatsKicker: "Release highlights",
+      whatsTitlePrefix: "What's new in ",
+      whatsDatePrefix: "Released ",
+      whatsLink: "Full release notes on GitHub",
+      metaDesc: "Open-source OCPP 1.6-J bridge and solar-surplus EV charger controller for Home Assistant. Go, Home Assistant app, LAN-only. Alpha ",
       shotsKicker: "Screenshots", shotsTitle: "See it in Home Assistant", shotsSub: "Both screenshots show demo data, not a real home. Select an image to enlarge it.",
       demoTag: "Demo data",
       shot1t: "Status page (Ingress)", shot1c: "The read-only status page inside the app: OCPP URL with a copy button, MQTT connection, connected chargers, smart charging readings and the configured energy sensors.",
@@ -61,7 +60,7 @@
     th: {
       title: "panya-charge-oss · ชาร์จรถ EV ด้วยไฟโซลาร์ส่วนเกินผ่าน Home Assistant",
       skip: "ข้ามไปที่เนื้อหา",
-      navLabel: "ส่วนต่าง ๆ ของหน้า", navHow: "หลักการทำงาน", navScreens: "ภาพหน้าจอ", navInstall: "ติดตั้ง", navAlpha: "สถานะ Alpha",
+      navLabel: "ส่วนต่าง ๆ ของหน้า", navHow: "หลักการทำงาน", navWhats: "มีอะไรใหม่", navScreens: "ภาพหน้าจอ", navInstall: "ติดตั้ง", navAlpha: "สถานะ Alpha",
       heroKicker: "โอเพนซอร์ส · Apache-2.0 · แอปสำหรับ Home Assistant · ใช้ในวง LAN เท่านั้น",
       heroLead: "panya-charge-oss คือตัวเชื่อม OCPP 1.6-J แบบโอเพนซอร์ส ที่ต่อเครื่องชาร์จรถ EV เข้ากับ Home Assistant และปรับกระแสชาร์จให้สอดคล้องกับไฟโซลาร์ที่เหลือใช้",
       chipsLabel: "ข้อมูลสำคัญ", chipAdjust: "6–32 A · ทุก 10 วินาที", chipStack: "Go · แอป HA",
@@ -72,17 +71,13 @@
       howKicker: "หลักการทำงานและความปลอดภัย", howTitle: "อ่านไฟโซลาร์ส่วนเกิน แล้วปรับกระแสชาร์จ",
       howSub: "ทุก 10 วินาที ตัวเชื่อมจะอ่านค่าจากเซ็นเซอร์พลังงาน แล้วตั้งขีดจำกัดกระแสของเครื่องชาร์จให้เหมาะกับไฟโซลาร์ที่เหลือ",
       pipeLabel: "การไหลของข้อมูล", pipe1t: "เครื่องชาร์จ EV", pipe1s: "OCPP 1.6-J ผ่าน WebSocket", pipe2s: "Go · แอป Home Assistant · พอร์ต 8887", pipe3s: "MQTT Discovery · เซ็นเซอร์พลังงาน",
-      f1t: "เซิร์ฟเวอร์ OCPP 1.6-J", f1b: "มีเซิร์ฟเวอร์ WebSocket ในตัวที่พอร์ต 8887 ทำหน้าที่เป็น CSMS ของเครื่องชาร์จ ตั้งค่าเครื่องชาร์จมาที่:",
-      f2t: "MQTT Discovery อัตโนมัติ", f2b: "เครื่องชาร์จแต่ละตัวจะขึ้นเป็นอุปกรณ์ใน Home Assistant พร้อมเซ็นเซอร์และปุ่มควบคุมให้เองโดยอัตโนมัติ ไม่ต้องตั้งค่า entity เอง",
-      f3t: "ชาร์จอัจฉริยะตามไฟโซลาร์ส่วนเกิน", f3b: "อ่านค่าเซ็นเซอร์ไฟจากกริด โซลาร์ และการใช้ไฟในบ้าน แล้วปรับกระแสชาร์จทุก 10 วินาที ในช่วง 6–32 A เพื่อใช้ไฟโซลาร์ส่วนเกินแทนการขายคืนกริด",
-      f4t: "Solar Threshold (เกณฑ์ไฟโซลาร์)", f4b: "ไม่บังคับ: ตั้งค่า Solar Threshold ใน Home Assistant ได้ เมื่อกำลังผลิตของโซลาร์ต่ำกว่าค่านี้จะหยุดชาร์จ และเริ่มชาร์จใหม่เมื่อโซลาร์กลับมา ค่าเริ่มต้นคือปิดไว้",
       copy: "คัดลอก", copied: "คัดลอกแล้ว", copyFail: "เลือกแล้วคัดลอก", copyEndpoint: "คัดลอก OCPP endpoint", copyRepo: "คัดลอก URL ของ repository",
       copiedLive: "คัดลอกไปยังคลิปบอร์ดแล้ว",
-      safetyT: "ความปลอดภัยและความเสถียร", safetyS: "ค่าเริ่มต้นที่ช่วยถนอมคอนแทคเตอร์ของเครื่องชาร์จ และทำให้การชาร์จคาดเดาได้แม้ข้อมูลขาดหาย",
-      s1t: "พักคอนแทคเตอร์", s1b: "เว้นระยะ 180 วินาทีระหว่างคำสั่งเริ่ม/หยุดชาร์จ เพื่อไม่ให้คอนแทคเตอร์สลับบ่อยเกินไป",
-      s2t: "ลดเหลือ 6 A เมื่อข้อมูลค้าง", s2b: "ถ้าค่าจากเซ็นเซอร์ไม่อัปเดตนาน 60 วินาที ระบบจะลดกระแสชาร์จลงมาที่ค่าต่ำสุดที่ปลอดภัยคือ 6 A",
-      s3stat: "Manual", s3t: "สั่งเองได้ (manual override)", s3b: "สลับเครื่องชาร์จเป็นโหมด manual แล้วตั้งกระแสเองได้โดยตรงจาก Home Assistant",
-      s4t: "หน้าสถานะในตัว", s4b: "เปิดหน้าสถานะแบบอ่านอย่างเดียวได้ใน Home Assistant ผ่าน Ingress ดู OCPP URL, สถานะ MQTT, เครื่องชาร์จ และค่าที่อ่านได้",
+      whatsKicker: "ไฮไลต์จากรีลีส",
+      whatsTitlePrefix: "มีอะไรใหม่ใน ",
+      whatsDatePrefix: "เผยแพร่ ",
+      whatsLink: "อ่านบันทึกการเปลี่ยนแปลงฉบับเต็มบน GitHub",
+      metaDesc: "ตัวเชื่อม OCPP 1.6-J แบบโอเพนซอร์ส สำหรับควบคุมการชาร์จรถ EV ตามไฟโซลาร์ส่วนเกินผ่าน Home Assistant · แอป HA · ใช้ในวง LAN เท่านั้น · Alpha ",
       shotsKicker: "ภาพหน้าจอ", shotsTitle: "หน้าตาเมื่อใช้กับ Home Assistant", shotsSub: "ภาพทั้งสองเป็นข้อมูลจำลอง (Demo data) ไม่ใช่ข้อมูลบ้านจริง กดที่ภาพเพื่อขยาย",
       demoTag: "ข้อมูลจำลอง (Demo data)",
       shot1t: "หน้าสถานะ (Ingress)", shot1c: "หน้าสถานะแบบอ่านอย่างเดียวในแอป แสดง OCPP URL พร้อมปุ่มคัดลอก, การเชื่อมต่อ MQTT, เครื่องชาร์จที่เชื่อมต่อ, ค่าการชาร์จอัจฉริยะ และเซ็นเซอร์พลังงานที่ตั้งไว้",
@@ -160,6 +155,8 @@
 
   var KEY = "pco-lang";
   var current = "en";
+  var releaseData = null;
+  var featuresData = null;
 
   function hasOwn(obj, key) {
     return Object.prototype.hasOwnProperty.call(obj, key);
@@ -199,12 +196,152 @@
         el.appendChild(span);
       } else if (p.type === "a") {
         var a = document.createElement("a");
-        a.href = p.href || ISSUES_URL;
+        a.href = safeIssuesOrKnownHref(p.href);
         a.target = "_blank";
         a.rel = "noopener";
         a.textContent = p.value || "";
         el.appendChild(a);
       }
+    }
+  }
+
+  function safeIssuesOrKnownHref(href) {
+    if (href === ISSUES_URL) return ISSUES_URL;
+    return ISSUES_URL;
+  }
+
+  function safeReleaseUrl(url) {
+    if (typeof url === "string" && url.indexOf(RELEASE_URL_PREFIX) === 0) {
+      return url;
+    }
+    return RELEASES_FALLBACK;
+  }
+
+  function displayVersion(data) {
+    if (data && typeof data.versionDisplay === "string" && /^v\d+\.\d+\.\d+$/.test(data.versionDisplay)) {
+      return data.versionDisplay;
+    }
+    if (data && typeof data.version === "string" && /^\d+\.\d+\.\d+$/.test(data.version)) {
+      return "v" + data.version;
+    }
+    return "v0.5.0";
+  }
+
+  function applyRelease(lang) {
+    var t = T[lang === "th" ? "th" : "en"];
+    var ver = displayVersion(releaseData);
+    document.querySelectorAll("[data-version-badge]").forEach(function (el) {
+      el.textContent = "Alpha " + ver;
+    });
+    var meta = document.querySelector("[data-meta-desc]");
+    if (meta) meta.setAttribute("content", t.metaDesc + ver + ".");
+
+    var badge = document.querySelector("[data-whats-badge]");
+    if (badge) badge.textContent = ver;
+
+    var title = document.querySelector("[data-whats-title]");
+    if (title) title.textContent = t.whatsTitlePrefix + ver;
+
+    var dateEl = document.querySelector("[data-whats-date]");
+    if (dateEl) {
+      var date = releaseData && typeof releaseData.date === "string" ? releaseData.date : "";
+      if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        dateEl.hidden = false;
+        dateEl.textContent = t.whatsDatePrefix + date;
+      } else {
+        dateEl.hidden = true;
+        dateEl.textContent = "";
+      }
+    }
+
+    var list = document.querySelector("[data-whats-list]");
+    if (list && releaseData && Array.isArray(releaseData.highlights) && releaseData.highlights.length) {
+      clearChildren(list);
+      for (var i = 0; i < releaseData.highlights.length; i++) {
+        var item = releaseData.highlights[i];
+        if (typeof item !== "string" || !item) continue;
+        var li = document.createElement("li");
+        li.textContent = item;
+        list.appendChild(li);
+      }
+    }
+
+    var link = document.querySelector("[data-whats-link]");
+    if (link) {
+      link.setAttribute("href", safeReleaseUrl(releaseData && releaseData.releaseUrl));
+    }
+  }
+
+  function featureCopy(feature) {
+    return feature && feature.copy && typeof feature.copy.text === "string" ? feature.copy.text : "";
+  }
+
+  function safeDomId(value) {
+    return typeof value === "string" && /^[a-z][a-z0-9_-]*$/i.test(value) ? value : "";
+  }
+
+  function applyFeatures(lang) {
+    if (!featuresData) return;
+    var loc = lang === "th" ? "th" : "en";
+    var t = T[loc];
+    var features = Array.isArray(featuresData.features) ? featuresData.features : [];
+    for (var i = 0; i < features.length; i++) {
+      var f = features[i];
+      var fid = f && safeDomId(f.id);
+      if (!fid) continue;
+      var card = document.querySelector('[data-feature="' + fid + '"]');
+      if (!card) continue;
+      var locCopy = f[loc] || f.en;
+      if (!locCopy) continue;
+      var titleEl = card.querySelector("[data-feature-title]");
+      var bodyEl = card.querySelector("[data-feature-body]");
+      if (titleEl && typeof locCopy.title === "string") titleEl.textContent = locCopy.title;
+      if (bodyEl && typeof locCopy.body === "string") bodyEl.textContent = locCopy.body;
+      var copyText = featureCopy(f);
+      if (copyText) {
+        var code = card.querySelector("code");
+        var btn = card.querySelector(".copy");
+        if (code) code.textContent = copyText;
+        if (btn) {
+          btn.setAttribute("data-copy", copyText);
+          if (f.copy && typeof f.copy.ariaKey === "string" && hasOwn(t, f.copy.ariaKey)) {
+            btn.setAttribute("aria-label", t[f.copy.ariaKey]);
+          }
+          if (!btn.classList.contains("done")) btn.textContent = t.copy;
+        }
+      }
+    }
+
+    var safety = featuresData.safety;
+    if (!safety) return;
+    var safetyLoc = safety[loc] || safety.en;
+    if (safetyLoc) {
+      var sTitle = document.querySelector("[data-safety-title]");
+      var sSub = document.querySelector("[data-safety-subtitle]");
+      if (sTitle && typeof safetyLoc.title === "string") sTitle.textContent = safetyLoc.title;
+      if (sSub && typeof safetyLoc.subtitle === "string") sSub.textContent = safetyLoc.subtitle;
+    }
+    var items = Array.isArray(safety.items) ? safety.items : [];
+    for (var j = 0; j < items.length; j++) {
+      var it = items[j];
+      var sid = it && safeDomId(it.id);
+      if (!sid) continue;
+      var row = document.querySelector('[data-safety-item="' + sid + '"]');
+      if (!row) continue;
+      var itLoc = it[loc] || it.en;
+      if (!itLoc) continue;
+      var statEl = row.querySelector("[data-safety-stat]");
+      var itTitle = row.querySelector("[data-safety-item-title]");
+      var itBody = row.querySelector("[data-safety-item-body]");
+      if (statEl) {
+        if (typeof it.stat === "string") {
+          statEl.textContent = it.stat;
+        } else if (it.stat && typeof it.stat === "object" && typeof it.stat[loc] === "string") {
+          statEl.textContent = it.stat[loc];
+        }
+      }
+      if (itTitle && typeof itLoc.title === "string") itTitle.textContent = itLoc.title;
+      if (itBody && typeof itLoc.body === "string") itBody.textContent = itLoc.body;
     }
   }
 
@@ -240,6 +377,8 @@
     document.querySelectorAll(".lang button").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === current));
     });
+    applyFeatures(current);
+    applyRelease(current);
     syncLightboxCaption();
   }
 
@@ -325,5 +464,20 @@
     lb.addEventListener("cancel", function () { document.body.style.overflow = ""; });
   }
 
+  function fetchJson(path) {
+    return fetch(path, { credentials: "same-origin" }).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    });
+  }
+
   apply(initialLang());
+
+  /* Load structured data after first paint; static HTML remains the fallback. */
+  Promise.all([
+    fetchJson("release.json").then(function (data) { releaseData = data; }).catch(function () {}),
+    fetchJson("features.json").then(function (data) { featuresData = data; }).catch(function () {})
+  ]).then(function () {
+    apply(current);
+  });
 })();

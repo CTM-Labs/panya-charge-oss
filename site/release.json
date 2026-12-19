@@ -1,0 +1,14 @@
+{
+  "version": "0.5.0",
+  "versionDisplay": "v0.5.0",
+  "date": "2026-12-18",
+  "highlights": [
+    "savings: report estimated money savings per session and month",
+    "a11y: raise muted and error text contrast to WCAG AA",
+    "ha-addon: correct tariff float schema so add-on stays visible in HA store",
+    "smart-charging: configurable solar threshold, synced HA entities, documented solar gate",
+    "smart-charging: make low-surplus stop real and retry cooldown-refused gate commands"
+  ],
+  "releaseUrl": "https://github.com/CTM-Labs/panya-charge-oss/releases/tag/v0.5.0",
+  "source": "changelog"
+}

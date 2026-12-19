@@ -1,0 +1,117 @@
+{
+  "features": [
+    {
+      "id": "ocpp",
+      "en": {
+        "title": "OCPP 1.6-J server",
+        "body": "A built-in WebSocket server on port 8887 acts as the charger's CSMS. Point your charger at:"
+      },
+      "th": {
+        "title": "เซิร์ฟเวอร์ OCPP 1.6-J",
+        "body": "มีเซิร์ฟเวอร์ WebSocket ในตัวที่พอร์ต 8887 ทำหน้าที่เป็น CSMS ของเครื่องชาร์จ ตั้งค่าเครื่องชาร์จมาที่:"
+      },
+      "copy": {
+        "text": "ws://<home-assistant>:8887/{ws}",
+        "ariaKey": "copyEndpoint"
+      }
+    },
+    {
+      "id": "mqtt",
+      "en": {
+        "title": "Automatic MQTT Discovery",
+        "body": "Each charger appears in Home Assistant as a device with its sensors and controls, discovered automatically. No manual entity setup."
+      },
+      "th": {
+        "title": "MQTT Discovery อัตโนมัติ",
+        "body": "เครื่องชาร์จแต่ละตัวจะขึ้นเป็นอุปกรณ์ใน Home Assistant พร้อมเซ็นเซอร์และปุ่มควบคุมให้เองโดยอัตโนมัติ ไม่ต้องตั้งค่า entity เอง"
+      }
+    },
+    {
+      "id": "solar",
+      "className": "card-sun",
+      "en": {
+        "title": "Solar-surplus smart charging",
+        "body": "Reads your grid, solar and consumption sensors and adjusts the charging current every 10 s, within 6–32 A, to use spare solar instead of exporting it."
+      },
+      "th": {
+        "title": "ชาร์จอัจฉริยะตามไฟโซลาร์ส่วนเกิน",
+        "body": "อ่านค่าเซ็นเซอร์ไฟจากกริด โซลาร์ และการใช้ไฟในบ้าน แล้วปรับกระแสชาร์จทุก 10 วินาที ในช่วง 6–32 A เพื่อใช้ไฟโซลาร์ส่วนเกินแทนการขายคืนกริด"
+      }
+    },
+    {
+      "id": "threshold",
+      "since": "0.4.0",
+      "en": {
+        "title": "Solar Threshold (solar gate)",
+        "body": "Optional: set a Solar Threshold in Home Assistant. Charging stops while solar production stays below it and starts again when solar recovers. Off by default."
+      },
+      "th": {
+        "title": "Solar Threshold (เกณฑ์ไฟโซลาร์)",
+        "body": "ไม่บังคับ: ตั้งค่า Solar Threshold ใน Home Assistant ได้ เมื่อกำลังผลิตของโซลาร์ต่ำกว่าค่านี้จะหยุดชาร์จ และเริ่มชาร์จใหม่เมื่อโซลาร์กลับมา ค่าเริ่มต้นคือปิดไว้"
+      }
+    }
+  ],
+  "safety": {
+    "en": {
+      "title": "Safety & reliability",
+      "subtitle": "Defaults that protect the charger's contactor and keep charging predictable when data is missing."
+    },
+    "th": {
+      "title": "ความปลอดภัยและความเสถียร",
+      "subtitle": "ค่าเริ่มต้นที่ช่วยถนอมคอนแทคเตอร์ของเครื่องชาร์จ และทำให้การชาร์จคาดเดาได้แม้ข้อมูลขาดหาย"
+    },
+    "items": [
+      {
+        "id": "cooldown",
+        "stat": "180 s",
+        "en": {
+          "title": "Contactor cooldown",
+          "body": "Waits 180 s between start/stop commands so the contactor is not switched too often."
+        },
+        "th": {
+          "title": "พักคอนแทคเตอร์",
+          "body": "เว้นระยะ 180 วินาทีระหว่างคำสั่งเริ่ม/หยุดชาร์จ เพื่อไม่ให้คอนแทคเตอร์สลับบ่อยเกินไป"
+        }
+      },
+      {
+        "id": "stale",
+        "stat": "60 s → 6 A",
+        "en": {
+          "title": "Stale-data fallback",
+          "body": "If sensor readings stop updating for 60 s, charging falls back to the safe minimum of 6 A."
+        },
+        "th": {
+          "title": "ลดเหลือ 6 A เมื่อข้อมูลค้าง",
+          "body": "ถ้าค่าจากเซ็นเซอร์ไม่อัปเดตนาน 60 วินาที ระบบจะลดกระแสชาร์จลงมาที่ค่าต่ำสุดที่ปลอดภัยคือ 6 A"
+        }
+      },
+      {
+        "id": "manual",
+        "stat": {
+          "en": "Manual",
+          "th": "Manual"
+        },
+        "en": {
+          "title": "Manual override",
+          "body": "Switch a charger to manual mode and set the current yourself, directly from Home Assistant."
+        },
+        "th": {
+          "title": "สั่งเองได้ (manual override)",
+          "body": "สลับเครื่องชาร์จเป็นโหมด manual แล้วตั้งกระแสเองได้โดยตรงจาก Home Assistant"
+        }
+      },
+      {
+        "id": "ingress",
+        "stat": "Ingress",
+        "en": {
+          "title": "Built-in status UI",
+          "body": "A read-only status page opens inside Home Assistant via Ingress: OCPP URL, MQTT state, chargers and live readings."
+        },
+        "th": {
+          "title": "หน้าสถานะในตัว",
+          "body": "เปิดหน้าสถานะแบบอ่านอย่างเดียวได้ใน Home Assistant ผ่าน Ingress ดู OCPP URL, สถานะ MQTT, เครื่องชาร์จ และค่าที่อ่านได้"
+        }
+      }
+    ]
+  }
+}
