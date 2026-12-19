@@ -19,6 +19,15 @@
         </div>
         {{ template "configForm.html" . }}
     </div>
+    <script>
+        document.body.addEventListener('htmx:beforeSwap', function (event) {
+            var detail = event.detail;
+            // HTMX does not swap validation errors by default.
+            if (detail.target.id === 'result' && detail.xhr.status === 400) {
+                detail.shouldSwap = true;
+            }
+        });
+    </script>
 </body>
 </html>
 {{ end }}
@@ -35,7 +44,7 @@
             </div>
         </div>
     </form>
-    <div id="result">{{ if .Result }}{{ .Result }}{{ end }}</div>
+    <div id="result" aria-live="polite" aria-atomic="true">{{ if .Result }}{{ .Result }}{{ end }}</div>
 {{ end }}
 
 {{ define "section.html" }}

@@ -69,13 +69,14 @@ type ocppInfo struct {
 	Path string `json:"path"`
 }
 
-// WithStatus enables the /status and /api/status routes.
+// WithStatus enables the status page, its HTML fragment, and the JSON API.
 // Must be called before Start().
 func (s *Server) WithStatus(provider StatusProvider, ocppPort int, ocppPath string) {
 	s.statusProvider = provider
 	s.ocppPort = ocppPort
 	s.ocppPath = ocppPath
 	s.mux.HandleFunc("GET /status", s.handleStatus)
+	s.mux.HandleFunc("GET /status/fragment", s.handleStatusFragment)
 	s.mux.HandleFunc("GET /api/status", s.handleStatusJSON)
 }
 
@@ -112,6 +113,15 @@ func toChargerStatus(info []csms.ChargerInfo) []chargerStatus {
 }
 
 func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
+	s.renderStatus(w, r, "status.html")
+}
+
+func (s *Server) handleStatusFragment(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	s.renderStatus(w, r, "statusDetails.html")
+}
+
+func (s *Server) renderStatus(w http.ResponseWriter, r *http.Request, templateName string) {
 	if s.statusProvider == nil {
 		http.Error(w, "status unavailable", http.StatusInternalServerError)
 		return
@@ -136,8 +146,8 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := s.template.ExecuteTemplate(w, "status.html", data); err != nil {
-		slog.Error("render status.html template", "error", err)
+	if err := s.template.ExecuteTemplate(w, templateName, data); err != nil {
+		slog.Error("render status template", "template", templateName, "error", err)
 	}
 }
 
