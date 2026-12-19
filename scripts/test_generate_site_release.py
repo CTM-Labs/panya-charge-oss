@@ -56,6 +56,13 @@ class GenerateSiteReleaseTests(unittest.TestCase):
         )
         self.assertEqual(data["source"], "changelog")
 
+    def test_committed_site_release_matches_config(self) -> None:
+        version = gen.read_version(REPO_ROOT / "ha-addon" / "config.yaml")
+        data = json.loads((REPO_ROOT / "site" / "release.json").read_text(encoding="utf-8"))
+        gen.validate_payload(data)
+        self.assertEqual(data["version"], version)
+        self.assertEqual(data["versionDisplay"], f"v{version}")
+
     def test_parse_synthetic_changelog(self) -> None:
         changelog = """# Changelog
 
