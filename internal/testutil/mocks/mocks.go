@@ -568,10 +568,12 @@ type MockEnergySource struct {
 	GridPowerW        float64
 	SolarPowerW       float64
 	ConsumptionPowerW float64
+	ForecastPowerW    float64
 	Stale             bool
 	GridStale         bool
 	SolarAvail        bool
 	ConsumptionAvail  bool
+	ForecastAvail     bool
 	Started           bool
 }
 
@@ -584,10 +586,12 @@ func (m *MockEnergySource) Stop()                                       {}
 func (m *MockEnergySource) GetGridPowerW() float64                      { return m.GridPowerW }
 func (m *MockEnergySource) GetSolarPowerW() float64                     { return m.SolarPowerW }
 func (m *MockEnergySource) GetConsumptionPowerW() float64               { return m.ConsumptionPowerW }
+func (m *MockEnergySource) GetForecastPowerW() float64                  { return m.ForecastPowerW }
 func (m *MockEnergySource) IsStale(_ time.Duration) bool                { return m.Stale }
 func (m *MockEnergySource) IsGridStale(_ time.Duration) bool            { return m.GridStale }
 func (m *MockEnergySource) IsSolarAvailable(_ time.Duration) bool       { return m.SolarAvail }
 func (m *MockEnergySource) IsConsumptionAvailable(_ time.Duration) bool { return m.ConsumptionAvail }
+func (m *MockEnergySource) IsForecastAvailable(_ time.Duration) bool    { return m.ForecastAvail }
 
 // SetChargingProfileCall records a SetChargingProfile call.
 type SetChargingProfileCall struct {

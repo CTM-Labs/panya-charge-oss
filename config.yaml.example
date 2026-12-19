@@ -43,3 +43,11 @@ tariff:
   grid_price_per_kwh: 4.20    # retail electricity price (MEA residential rate)
   export_price_per_kwh: 2.20  # price you'd get selling that kWh back (solar buyback)
   currency: "THB"             # currency code shown on savings sensors
+
+# Energy entity IDs for smart charging — optional, read directly via HA Supervisor API
+# energy:
+#   hass:
+#     grid_entity_id: sensor.grid_power
+#     solar_entity_id: sensor.enphase_envoy_current_power_production
+#     consumption_entity_id: sensor.enphase_envoy_home_power_consumption
+#     forecast_entity_id: sensor.solcast_pv_forecast_power_now  # fallback solar prediction when live solar is unavailable

@@ -414,6 +414,90 @@ func TestPollOnce_UnitConversion(t *testing.T) {
 	}
 }
 
+func TestPollOnce_ForecastUnitConversion(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name  string
+		state string
+		unit  string
+		want  float64
+	}{
+		{"watts", "2779", "W", 2779},
+		{"kilowatts", "3.953", "kW", 3953},
+		{"kilowatts_lowercase", "3", "kw", 3000},
+		{"megawatts", "0.005", "MW", 5000},
+	}
+
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			ts := newMockHASServer(t, func(w http.ResponseWriter, r *http.Request) {
+				_, _ = w.Write(newEntityStateWithUnit(tc.state, tc.unit))
+			})
+
+			es := NewEnergySource(
+				HASSConfig{ForecastEntityID: "sensor.forecast"},
+				ts.URL,
+				"test-token",
+				nil,
+			)
+			es.pollOnce()
+
+			if got := es.GetForecastPowerW(); got != tc.want {
+				t.Errorf("GetForecastPowerW() = %f, want %f (state=%q unit=%q)", got, tc.want, tc.state, tc.unit)
+			}
+			if !es.IsForecastAvailable(60 * time.Second) {
+				t.Error("IsForecastAvailable(60s) = false, want true after polling forecast")
+			}
+			if es.IsStale(60 * time.Second) {
+				t.Error("IsStale(60s) = true, want false when forecast is fresh")
+			}
+		})
+	}
+}
+
+func TestForecast_Staleness(t *testing.T) {
+	t.Parallel()
+
+	ts := newMockHASServer(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write(newEntityState("2500"))
+	})
+
+	es := NewEnergySource(
+		HASSConfig{ForecastEntityID: "sensor.forecast"},
+		ts.URL,
+		"test-token",
+		nil,
+	)
+
+	if es.IsForecastAvailable(60 * time.Second) {
+		t.Error("IsForecastAvailable(60s) = true before first poll, want false")
+	}
+
+	es.pollOnce()
+
+	if got := es.GetForecastPowerW(); got != 2500 {
+		t.Errorf("GetForecastPowerW() = %f, want 2500", got)
+	}
+	if !es.IsForecastAvailable(60 * time.Second) {
+		t.Error("IsForecastAvailable(60s) = false after poll, want true")
+	}
+	if es.IsStale(60 * time.Second) {
+		t.Error("IsStale(60s) = true after poll, want false")
+	}
+
+	time.Sleep(10 * time.Millisecond)
+
+	if es.IsForecastAvailable(1 * time.Millisecond) {
+		t.Error("IsForecastAvailable(1ms) = true after aging forecast, want false")
+	}
+	if !es.IsStale(1 * time.Millisecond) {
+		t.Error("IsStale(1ms) = false after aging forecast, want true")
+	}
+}
+
 func TestNormalizeToWatts(t *testing.T) {
 	t.Parallel()
 

@@ -50,6 +50,9 @@ configuration:
   consumption_entity_id:
     name: Home Consumption Entity ID
     description: Whole-home consumption entity ID (e.g. sensor.enphase_envoy_home_power_consumption).
+  forecast_entity_id:
+    name: Solar Forecast Entity ID
+    description: Optional solar power forecast entity ID used as a fallback when the solar production entity is unavailable or stale (e.g. sensor.solcast_pv_forecast_power_now or sensor.power_production_now). Requires consumption_entity_id.
   mqtt_broker:
     name: MQTT Broker
     description: MQTT broker address. Leave empty to auto-populate from Home Assistant Services API.

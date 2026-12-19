@@ -281,7 +281,7 @@ func (c *Controller) tick(ctx context.Context) {
 		return
 	}
 
-	sample, _ := c.collectMeterSample()
+	sample := c.collectMeterSample()
 	c.warnSensorDrift(sample)
 
 	for _, ch := range chargers {
@@ -600,29 +600,36 @@ func (c *Controller) logStartFailure(source, chargerID string, connectorID int, 
 	return false
 }
 
-func (c *Controller) collectMeterSample() (smartcharging.MeterSample, float64) {
+func (c *Controller) collectMeterSample() smartcharging.MeterSample {
 	gridW := c.energySource.GetGridPowerW()
 
+	solarAvailable := c.energySource.IsSolarAvailable(c.staleTimeout)
 	solarW := 0.0
-	if c.energySource.IsSolarAvailable(c.staleTimeout) {
+	if solarAvailable {
 		solarW = c.energySource.GetSolarPowerW()
 	}
 
+	consumptionAvailable := c.energySource.IsConsumptionAvailable(c.staleTimeout)
 	consumptionW := 0.0
-	if c.energySource.IsConsumptionAvailable(c.staleTimeout) {
+	if consumptionAvailable {
 		consumptionW = c.energySource.GetConsumptionPowerW()
 	}
 
-	surplusW := solarW - consumptionW
-	if surplusW < 0 {
-		surplusW = 0
+	forecastAvailable := c.energySource.IsForecastAvailable(c.staleTimeout)
+	forecastW := 0.0
+	if forecastAvailable {
+		forecastW = c.energySource.GetForecastPowerW()
 	}
 
 	return smartcharging.MeterSample{
-		GridPowerW:        gridW,
-		SolarPowerW:       solarW,
-		ConsumptionPowerW: consumptionW,
-	}, surplusW
+		GridPowerW:           gridW,
+		SolarPowerW:          solarW,
+		ConsumptionPowerW:    consumptionW,
+		ForecastSolarW:       forecastW,
+		SolarAvailable:       solarAvailable,
+		ConsumptionAvailable: consumptionAvailable,
+		ForecastAvailable:    forecastAvailable,
+	}
 }
 
 func (c *Controller) warnSensorDrift(sample smartcharging.MeterSample) {
@@ -756,6 +763,7 @@ func (c *Controller) processConnector(ctx context.Context, ch charger.Charger, c
 		"grid_w", sample.GridPowerW,
 		"solar_w", sample.SolarPowerW,
 		"consumption_w", sample.ConsumptionPowerW,
+		"forecast_w", sample.ForecastSolarW,
 	)
 
 	if prev, ok := c.lastSetAmps.Load(key); ok && abs(result.LimitAmps-prev.(int)) < 1 {

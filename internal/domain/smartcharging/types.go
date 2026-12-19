@@ -16,6 +16,19 @@ type MeterSample struct {
 	// ConsumptionPowerW is the current total home consumption (always >= 0),
 	// excluding EV charging power.
 	ConsumptionPowerW float64
+
+	// ForecastSolarW is a predicted solar production reading (always >= 0).
+	// Used only as fallback when live solar is unavailable.
+	ForecastSolarW float64
+
+	// SolarAvailable, ConsumptionAvailable and ForecastAvailable mark whether
+	// the respective readings are present and fresh. Solar-consumption surplus
+	// is used only when solar and consumption are both available; forecast-
+	// consumption when solar is unavailable but forecast and consumption are
+	// available; otherwise the grid reading is used as fallback.
+	SolarAvailable       bool
+	ConsumptionAvailable bool
+	ForecastAvailable    bool
 }
 
 // ChargingProfileRequest is the output of the smart charging calculator.

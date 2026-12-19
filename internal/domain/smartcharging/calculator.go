@@ -47,7 +47,7 @@ func (c *Calculator) SetLimits(minAmps, maxAmps int) {
 }
 
 func (c *Calculator) Compute(chargerID string, sample MeterSample) ChargingProfileRequest {
-	surplusW := computeSurplus(sample)
+	surplusW, method := surplusSource(sample)
 
 	availableW := surplusW
 	if availableW < 0 {
@@ -126,28 +126,35 @@ func (c *Calculator) Compute(chargerID string, sample MeterSample) ChargingProfi
 	c.lastLimit[chargerID] = idealAmps
 	return ChargingProfileRequest{
 		LimitAmps: idealAmps,
-		Reason:    surplusMethod(sample),
+		Reason:    method,
 	}
 }
 
-// computeSurplus determines the available solar surplus in watts.
+func hasSolarSurplus(sample MeterSample) bool {
+	return sample.SolarAvailable && sample.ConsumptionAvailable
+}
+
+func hasForecastSurplus(sample MeterSample) bool {
+	return sample.ForecastAvailable && sample.ConsumptionAvailable
+}
+
+// surplusSource determines the available solar surplus in watts and its
+// human-readable source label.
 //
-// When solar and consumption readings are present (> 0), they provide a
-// more accurate surplus than grid alone: surplus = solar - consumption.
-// Otherwise, falls back to the negated grid power (v0.1.0 behavior).
-func computeSurplus(sample MeterSample) float64 {
-	if sample.SolarPowerW > 0 || sample.ConsumptionPowerW > 0 {
-		return sample.SolarPowerW - sample.ConsumptionPowerW
+// Priority: live solar + consumption, then forecast solar + consumption (when
+// live solar is missing or stale), then negated grid power. Partial readings
+// cannot tell how much solar remains for the EV, so forecast alone never
+// counts without consumption. Grid fallback also covers inverters that never
+// export: grid stays >= 0, so solar/forecast + consumption is the only source
+// that can see surplus.
+func surplusSource(sample MeterSample) (float64, string) {
+	if hasSolarSurplus(sample) {
+		return sample.SolarPowerW - sample.ConsumptionPowerW, "solar surplus adjusted (solar-consumption)"
 	}
-	return sample.GridPowerW * -1
-}
-
-// surplusMethod returns a human-readable label for the surplus source used.
-func surplusMethod(sample MeterSample) string {
-	if sample.SolarPowerW > 0 || sample.ConsumptionPowerW > 0 {
-		return "solar surplus adjusted (solar-consumption)"
+	if hasForecastSurplus(sample) {
+		return sample.ForecastSolarW - sample.ConsumptionPowerW, "solar forecast adjusted (forecast-consumption)"
 	}
-	return "solar surplus adjusted (grid fallback)"
+	return sample.GridPowerW * -1, "solar surplus adjusted (grid fallback)"
 }
 
 // CrossValidationDrift returns the absolute difference between the
@@ -155,7 +162,7 @@ func surplusMethod(sample MeterSample) string {
 // (> crossValidationToleranceW) indicates sensor drift or mismatched
 // readings. Returns 0 if either source is unavailable.
 func CrossValidationDrift(sample MeterSample) float64 {
-	if sample.SolarPowerW <= 0 && sample.ConsumptionPowerW <= 0 {
+	if !hasSolarSurplus(sample) {
 		return 0
 	}
 	if sample.GridPowerW == 0 {

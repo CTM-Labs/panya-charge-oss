@@ -107,6 +107,7 @@ fi
 export PANYA_ENERGY_HASS_GRID_ENTITY_ID="$(opt '.grid_entity_id')"
 export PANYA_ENERGY_HASS_SOLAR_ENTITY_ID="$(opt '.solar_entity_id')"
 export PANYA_ENERGY_HASS_CONSUMPTION_ENTITY_ID="$(opt '.consumption_entity_id')"
+export PANYA_ENERGY_HASS_FORECAST_ENTITY_ID="$(opt '.forecast_entity_id')"
 
 # Supervisor token for HA API calls
 export PANYA_HASS_TOKEN="${SUPERVISOR_TOKEN:-}"
