@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+### Features
+
+* **savings:** include grid charging and TOU tariffs in savings ([#86](https://github.com/CTM-Labs/panya-charge-oss/issues/86)) ([c04354a](https://github.com/CTM-Labs/panya-charge-oss/commit/c04354a123db19ca50ef540434f09bf47588dc5d))
+
 ## 0.6.0
 
 ### Features
