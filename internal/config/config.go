@@ -39,6 +39,7 @@ type HASSConfig struct {
 	GridEntityID        string `yaml:"grid_entity_id"`
 	SolarEntityID       string `yaml:"solar_entity_id"`
 	ConsumptionEntityID string `yaml:"consumption_entity_id"`
+	ForecastEntityID    string `yaml:"forecast_entity_id"`
 	Token               string `yaml:"-"` // env only, never in YAML
 }
 
@@ -188,6 +189,7 @@ func applyEnvOverrides(cfg *Config) {
 		"PANYA_ENERGY_HASS_GRID_ENTITY_ID":        &cfg.Energy.HASS.GridEntityID,
 		"PANYA_ENERGY_HASS_SOLAR_ENTITY_ID":       &cfg.Energy.HASS.SolarEntityID,
 		"PANYA_ENERGY_HASS_CONSUMPTION_ENTITY_ID": &cfg.Energy.HASS.ConsumptionEntityID,
+		"PANYA_ENERGY_HASS_FORECAST_ENTITY_ID":    &cfg.Energy.HASS.ForecastEntityID,
 		"PANYA_HASS_TOKEN":                        &cfg.Energy.HASS.Token,
 		"PANYA_TARIFF_CURRENCY":                   &cfg.Tariff.Currency,
 	}
@@ -351,7 +353,8 @@ func Validate(cfg *Config) error {
 func (c *Config) CheckDeprecatedEnergyTopics(logger *slog.Logger) {
 	gridTopic := c.MQTT.Topics["grid_power"]
 	if gridTopic != "" && c.Energy.HASS.GridEntityID == "" &&
-		c.Energy.HASS.SolarEntityID == "" && c.Energy.HASS.ConsumptionEntityID == "" {
+		c.Energy.HASS.SolarEntityID == "" && c.Energy.HASS.ConsumptionEntityID == "" &&
+		c.Energy.HASS.ForecastEntityID == "" {
 		logger.Warn("mqtt energy topics are deprecated — configure energy.hass.* entity IDs instead")
 	}
 }

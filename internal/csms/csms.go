@@ -84,12 +84,13 @@ func New(cfg config.Config) (*CSMS, error) {
 	emitter := pkgcsms.NewEmitter(0, logger)
 
 	var energy ports.EnergySource
-	energyConfigured := cfg.Energy.HASS.GridEntityID != "" || cfg.Energy.HASS.SolarEntityID != "" || cfg.Energy.HASS.ConsumptionEntityID != ""
+	energyConfigured := cfg.Energy.HASS.GridEntityID != "" || cfg.Energy.HASS.SolarEntityID != "" || cfg.Energy.HASS.ConsumptionEntityID != "" || cfg.Energy.HASS.ForecastEntityID != ""
 	if energyConfigured {
 		hassCfg := iha.HASSConfig{
 			GridEntityID:        cfg.Energy.HASS.GridEntityID,
 			SolarEntityID:       cfg.Energy.HASS.SolarEntityID,
 			ConsumptionEntityID: cfg.Energy.HASS.ConsumptionEntityID,
+			ForecastEntityID:    cfg.Energy.HASS.ForecastEntityID,
 			Token:               cfg.Energy.HASS.Token,
 		}
 		energy = iha.NewEnergySource(hassCfg, "http://supervisor/core", cfg.Energy.HASS.Token, logger)
@@ -97,6 +98,7 @@ func New(cfg config.Config) (*CSMS, error) {
 			"grid", hassCfg.GridEntityID,
 			"solar", hassCfg.SolarEntityID,
 			"consumption", hassCfg.ConsumptionEntityID,
+			"forecast", hassCfg.ForecastEntityID,
 		)
 	} else {
 		energy = ports.NoOpEnergySource{}

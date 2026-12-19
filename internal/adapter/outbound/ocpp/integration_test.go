@@ -179,7 +179,9 @@ func (e *wireEnergy) IsStale(time.Duration) bool                { return false }
 func (e *wireEnergy) IsGridStale(time.Duration) bool            { return false }
 func (e *wireEnergy) IsSolarAvailable(time.Duration) bool       { return true }
 func (e *wireEnergy) IsConsumptionAvailable(time.Duration) bool { return true }
+func (e *wireEnergy) IsForecastAvailable(time.Duration) bool    { return false }
 func (e *wireEnergy) GetConsumptionPowerW() float64             { return wireHouseLoad }
+func (e *wireEnergy) GetForecastPowerW() float64                { return 0 }
 
 func (e *wireEnergy) GetSolarPowerW() float64 {
 	e.mu.Lock()

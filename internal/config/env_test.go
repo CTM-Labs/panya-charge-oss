@@ -162,6 +162,17 @@ func TestEnvOverrides_TariffDefaults(t *testing.T) {
 	}
 }
 
+func TestEnvOverrides_EnergyHASSForecastEntityID(t *testing.T) {
+	t.Setenv("PANYA_ENERGY_HASS_FORECAST_ENTITY_ID", "sensor.solcast_pv_forecast_power_now")
+	cfg, err := Load("/nonexistent/config.yaml")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Energy.HASS.ForecastEntityID != "sensor.solcast_pv_forecast_power_now" {
+		t.Errorf("ForecastEntityID = %q, want sensor.solcast_pv_forecast_power_now (env override)", cfg.Energy.HASS.ForecastEntityID)
+	}
+}
+
 func TestEnvOverrides_MQTTDisconnectThreshold(t *testing.T) {
 	t.Setenv("PANYA_MQTT_DISCONNECT_THRESHOLD_SEC", "120")
 	cfg, err := Load("/nonexistent/config.yaml")

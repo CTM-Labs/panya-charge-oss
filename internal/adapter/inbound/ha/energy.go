@@ -20,6 +20,7 @@ type HASSConfig struct {
 	GridEntityID        string
 	SolarEntityID       string
 	ConsumptionEntityID string
+	ForecastEntityID    string
 	Token               string
 }
 
@@ -52,6 +53,8 @@ type EnergySource struct {
 	solarAt       time.Time
 	consumption   atomic.Int64
 	consumptionAt time.Time
+	forecast      atomic.Int64
+	forecastAt    time.Time
 	mu            sync.RWMutex
 	cancel        context.CancelFunc
 	client        *http.Client
@@ -122,6 +125,13 @@ func (e *EnergySource) pollOnce() {
 		go func() {
 			defer wg.Done()
 			e.pollEntity(e.cfg.ConsumptionEntityID, "consumption")
+		}()
+	}
+	if e.cfg.ForecastEntityID != "" {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			e.pollEntity(e.cfg.ForecastEntityID, "forecast")
 		}()
 	}
 
@@ -196,6 +206,11 @@ func (e *EnergySource) pollEntity(entityID, entityType string) {
 		e.consumptionAt = time.Now()
 		e.mu.Unlock()
 		e.consumption.Store(int64(powerW))
+	case "forecast":
+		e.mu.Lock()
+		e.forecastAt = time.Now()
+		e.mu.Unlock()
+		e.forecast.Store(int64(powerW))
 	}
 }
 
@@ -211,6 +226,10 @@ func (e *EnergySource) GetConsumptionPowerW() float64 {
 	return float64(e.consumption.Load())
 }
 
+func (e *EnergySource) GetForecastPowerW() float64 {
+	return float64(e.forecast.Load())
+}
+
 func (e *EnergySource) IsStale(threshold time.Duration) bool {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
@@ -220,6 +239,9 @@ func (e *EnergySource) IsStale(threshold time.Duration) bool {
 	}
 	if e.consumptionAt.After(latest) {
 		latest = e.consumptionAt
+	}
+	if e.forecastAt.After(latest) {
+		latest = e.forecastAt
 	}
 	return time.Since(latest) > threshold
 }
@@ -240,6 +262,12 @@ func (e *EnergySource) IsConsumptionAvailable(threshold time.Duration) bool {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 	return !e.consumptionAt.IsZero() && time.Since(e.consumptionAt) <= threshold
+}
+
+func (e *EnergySource) IsForecastAvailable(threshold time.Duration) bool {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	return !e.forecastAt.IsZero() && time.Since(e.forecastAt) <= threshold
 }
 
 // Compile-time interface compliance.
