@@ -90,6 +90,7 @@ func New(cfg config.Config) (*CSMS, error) {
 			SolarEntityID:       cfg.Energy.HASS.SolarEntityID,
 			ConsumptionEntityID: cfg.Energy.HASS.ConsumptionEntityID,
 			ForecastEntityID:    cfg.Energy.HASS.ForecastEntityID,
+			ForecastAttribute:   cfg.Energy.HASS.ForecastAttribute,
 			Token:               cfg.Energy.HASS.Token,
 		}
 		energy = iha.NewEnergySource(hassCfg, "http://supervisor/core", cfg.Energy.HASS.Token, logger)
@@ -98,6 +99,7 @@ func New(cfg config.Config) (*CSMS, error) {
 			"solar", hassCfg.SolarEntityID,
 			"consumption", hassCfg.ConsumptionEntityID,
 			"forecast", hassCfg.ForecastEntityID,
+			"forecast_attribute", hassCfg.ForecastAttribute,
 		)
 	} else {
 		energy = ports.NoOpEnergySource{}

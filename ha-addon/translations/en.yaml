@@ -56,6 +56,9 @@ configuration:
   forecast_entity_id:
     name: Solar Forecast Entity ID
     description: Optional solar power forecast entity ID used as a fallback when the solar production entity is unavailable or stale (e.g. sensor.solcast_pv_forecast_power_now or sensor.power_production_now). Requires consumption_entity_id.
+  forecast_attribute:
+    name: Solar Forecast Attribute
+    description: Optional numeric entity attribute to use instead of the entity state for the forecast fallback (e.g. estimate10 on Solcast). Missing attributes fall back to the entity state. Conservative estimates reduce grid draw risk but can undercharge on normal days.
   mqtt_broker:
     name: MQTT Broker
     description: MQTT broker address. Leave empty to auto-populate from Home Assistant Services API.

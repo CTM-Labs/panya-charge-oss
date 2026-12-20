@@ -49,6 +49,7 @@ options:
   solar_entity_id: ""
   consumption_entity_id: ""
   forecast_entity_id: ""
+  forecast_attribute: ""
   mqtt_broker: ""
   mqtt_username: ""
   mqtt_password: ""
@@ -81,6 +82,7 @@ schema:
   solar_entity_id: "str?"
   consumption_entity_id: "str?"
   forecast_entity_id: "str?"
+  forecast_attribute: "str?"
   mqtt_broker: str?
   mqtt_username: str?
   mqtt_password: password?

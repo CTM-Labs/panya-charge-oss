@@ -178,13 +178,17 @@ MQTT bridge automations needed.
 | `solar_entity_id` | Solar production entity (e.g. `sensor.enphase_envoy_current_power_production`) |
 | `consumption_entity_id` | Whole-home consumption entity (e.g. `sensor.enphase_envoy_home_power_consumption`). Must exclude the EV's charging power. If your only consumption sensor includes the EV, leave this empty and set `grid_entity_id` instead: the grid reading already nets the car out |
 | `forecast_entity_id` | Optional solar power forecast entity (e.g. `sensor.solcast_pv_forecast_power_now` or `sensor.power_production_now`). Used only when live solar is unavailable or stale, and only when consumption is available |
+| `forecast_attribute` | Optional numeric attribute on the forecast entity to use instead of entity state (e.g. Solcast `estimate10`). Missing attributes fall back to entity state. Conservative estimates reduce grid draw risk but can undercharge on normal days |
 
 When solar + consumption are both set, the controller calculates surplus as
 `solar − consumption`. If live solar is unavailable or stale and
 `forecast_entity_id` is set with consumption available, it uses
-`forecast − consumption` as a fallback. Otherwise it uses grid power. Use a
-consumption sensor that excludes the charger's own load. Leave all entity IDs
-empty to disable smart charging.
+`forecast − consumption` as a fallback. Setting `forecast_attribute` to a
+numeric attribute such as Solcast `estimate10` uses that attribute instead of
+the entity state, falling back to entity state when the attribute is missing.
+Otherwise it uses grid power. Conservative estimates reduce grid draw risk but
+can undercharge on normal days. Use a consumption sensor that excludes the
+charger's own load. Leave all entity IDs empty to disable smart charging.
 
 To charge only from solar surplus, set `solar_threshold_w` above `0`. The
 threshold is shared by all chargers and can also be changed at runtime with

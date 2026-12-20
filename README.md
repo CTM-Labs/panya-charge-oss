@@ -57,6 +57,7 @@ In the app Configuration tab, set the energy entity IDs for your solar/grid/cons
 - **solar_entity_id** — e.g. `sensor.enphase_envoy_current_power_production`
 - **consumption_entity_id** — e.g. `sensor.home_power_consumption`
 - **forecast_entity_id** — optional solar power forecast sensor, e.g. `sensor.solcast_pv_forecast_power_now`, used only as a fallback when live solar is unavailable or stale and consumption data is available
+- **forecast_attribute** — optional numeric attribute on the forecast entity, e.g. Solcast `estimate10`, used instead of entity state; missing attributes fall back to entity state. Conservative estimates reduce grid draw risk but can undercharge on normal days
 
 Smart charging activates when grid power goes negative (surplus). If no entity IDs are configured, smart charging is disabled gracefully. See **[Enphase Integration Guide](docs/enphase-integration.md)** for details.
 
