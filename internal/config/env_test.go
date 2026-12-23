@@ -195,6 +195,17 @@ func TestEnvOverrides_EnergyHASSForecastEntityID(t *testing.T) {
 	}
 }
 
+func TestEnvOverrides_EnergyHASSForecastAttribute(t *testing.T) {
+	t.Setenv("PANYA_ENERGY_HASS_FORECAST_ATTRIBUTE", "estimate10")
+	cfg, err := Load("/nonexistent/config.yaml")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Energy.HASS.ForecastAttribute != "estimate10" {
+		t.Errorf("ForecastAttribute = %q, want estimate10 (env override)", cfg.Energy.HASS.ForecastAttribute)
+	}
+}
+
 func TestEnvOverrides_MQTTDisconnectThreshold(t *testing.T) {
 	t.Setenv("PANYA_MQTT_DISCONNECT_THRESHOLD_SEC", "120")
 	cfg, err := Load("/nonexistent/config.yaml")

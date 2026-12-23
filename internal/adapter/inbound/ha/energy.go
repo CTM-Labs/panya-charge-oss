@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -21,14 +22,43 @@ type HASSConfig struct {
 	SolarEntityID       string
 	ConsumptionEntityID string
 	ForecastEntityID    string
+	ForecastAttribute   string
 	Token               string
 }
 
 type stateResponse struct {
-	State string `json:"state"`
-	Attributes struct {
-		UnitOfMeasurement string `json:"unit_of_measurement"`
-	} `json:"attributes"`
+	State      string                     `json:"state"`
+	Attributes map[string]json.RawMessage `json:"attributes"`
+}
+
+func parseAttributeFloat(attributes map[string]json.RawMessage, name string) (float64, bool) {
+	raw, ok := attributes[name]
+	if !ok {
+		return 0, false
+	}
+	if trimmed := strings.TrimSpace(string(raw)); trimmed == "" || trimmed == "null" {
+		return 0, false
+	}
+	var value float64
+	if err := json.Unmarshal(raw, &value); err != nil {
+		return 0, false
+	}
+	if math.IsNaN(value) || math.IsInf(value, 0) {
+		return 0, false
+	}
+	return value, true
+}
+
+func parseAttributeUnit(attributes map[string]json.RawMessage) string {
+	raw, ok := attributes["unit_of_measurement"]
+	if !ok {
+		return ""
+	}
+	var unit string
+	if err := json.Unmarshal(raw, &unit); err != nil {
+		return ""
+	}
+	return unit
 }
 
 // normalizeToWatts scales W/kW/MW to watts. Unknown or empty units pass through
@@ -167,27 +197,40 @@ func (e *EnergySource) pollEntity(entityID, entityType string) {
 		return
 	}
 
-	if state.State == "unavailable" || state.State == "unknown" {
-		e.logger.Debug("ha energy: entity state unavailable, skipping",
-			"entity_id", entityID, "state", state.State)
-		return
+	unit := parseAttributeUnit(state.Attributes)
+	var powerW float64
+	useAttribute := false
+	if entityType == "forecast" && e.cfg.ForecastAttribute != "" {
+		if value, ok := parseAttributeFloat(state.Attributes, e.cfg.ForecastAttribute); ok {
+			powerW = normalizeToWatts(value, unit)
+			useAttribute = true
+		}
 	}
 
-	powerW, err := strconv.ParseFloat(state.State, 64)
-	if err != nil {
-		e.logger.Debug("ha energy: non-numeric state value",
-			"entity_id", entityID, "state", state.State)
-		return
-	}
+	if !useAttribute {
+		if state.State == "unavailable" || state.State == "unknown" {
+			e.logger.Debug("ha energy: entity state unavailable, skipping",
+				"entity_id", entityID, "state", state.State)
+			return
+		}
 
-	if norm := normalizeToWatts(powerW, state.Attributes.UnitOfMeasurement); norm != powerW {
-		e.logger.Debug("ha energy: normalized unit to watts",
-			"entity_id", entityID,
-			"state", state.State,
-			"unit", state.Attributes.UnitOfMeasurement,
-			"watts", norm,
-		)
-		powerW = norm
+		parsed, err := strconv.ParseFloat(state.State, 64)
+		if err != nil {
+			e.logger.Debug("ha energy: non-numeric state value",
+				"entity_id", entityID, "state", state.State)
+			return
+		}
+		powerW = parsed
+
+		if norm := normalizeToWatts(powerW, unit); norm != powerW {
+			e.logger.Debug("ha energy: normalized unit to watts",
+				"entity_id", entityID,
+				"state", state.State,
+				"unit", unit,
+				"watts", norm,
+			)
+			powerW = norm
+		}
 	}
 
 	switch entityType {

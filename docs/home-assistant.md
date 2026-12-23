@@ -149,6 +149,7 @@ In the app Configuration tab, set these fields:
 | `consumption_entity_id` | Your whole-home consumption sensor (e.g. `sensor.enphase_envoy_home_power_consumption`) |
 | `grid_entity_id` | Your grid power sensor (e.g. `sensor.grid_power`). Positive = importing, negative = exporting |
 | `forecast_entity_id` | Optional solar power forecast sensor (e.g. `sensor.solcast_pv_forecast_power_now` or `sensor.power_production_now`) |
+| `forecast_attribute` | Optional numeric attribute on the forecast entity to use instead of entity state (e.g. Solcast `estimate10`). Falls back to entity state when missing |
 
 ### Strategy Selection
 
@@ -161,11 +162,14 @@ In the app Configuration tab, set these fields:
 
 When solar + consumption are both set, the controller calculates surplus as
 `solar − consumption`. If live solar is unavailable or stale and
-`forecast_entity_id` is set, it falls back to `forecast − consumption`. This
-fallback still requires `consumption_entity_id`; otherwise the controller uses
-grid power. Forecast solar power is a prediction, so keep live solar metering
-as the primary input when it is available. If only grid is set, it uses the
-grid sign directly.
+`forecast_entity_id` is set, it falls back to `forecast − consumption`. Setting
+`forecast_attribute` to a numeric attribute such as Solcast `estimate10` uses
+that attribute instead of the entity state, falling back to entity state when
+the attribute is missing. Conservative estimates reduce grid draw risk but can
+undercharge on normal days. This fallback still requires
+`consumption_entity_id`; otherwise the controller uses grid power. Forecast
+solar power is a prediction, so keep live solar metering as the primary input
+when it is available. If only grid is set, it uses the grid sign directly.
 
 ### Common Entity IDs
 

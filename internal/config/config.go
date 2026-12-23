@@ -60,6 +60,7 @@ type HASSConfig struct {
 	SolarEntityID       string `yaml:"solar_entity_id"`
 	ConsumptionEntityID string `yaml:"consumption_entity_id"`
 	ForecastEntityID    string `yaml:"forecast_entity_id"`
+	ForecastAttribute   string `yaml:"forecast_attribute"`
 	Token               string `yaml:"-"` // env only, never in YAML
 }
 
@@ -218,6 +219,7 @@ func applyEnvOverrides(cfg *Config) error {
 		"PANYA_ENERGY_HASS_SOLAR_ENTITY_ID":       &cfg.Energy.HASS.SolarEntityID,
 		"PANYA_ENERGY_HASS_CONSUMPTION_ENTITY_ID": &cfg.Energy.HASS.ConsumptionEntityID,
 		"PANYA_ENERGY_HASS_FORECAST_ENTITY_ID":    &cfg.Energy.HASS.ForecastEntityID,
+		"PANYA_ENERGY_HASS_FORECAST_ATTRIBUTE":    &cfg.Energy.HASS.ForecastAttribute,
 		"PANYA_HASS_TOKEN":                        &cfg.Energy.HASS.Token,
 		"PANYA_TARIFF_CURRENCY":                   &cfg.Tariff.Currency,
 	}

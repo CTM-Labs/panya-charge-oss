@@ -32,6 +32,18 @@ func newEntityStateWithUnit(state, unit string) []byte {
 	return body
 }
 
+func newEntityStateWithAttributes(state, unit string, attrs map[string]any) []byte {
+	attributes := map[string]any{"unit_of_measurement": unit}
+	for k, v := range attrs {
+		attributes[k] = v
+	}
+	body, _ := json.Marshal(map[string]any{
+		"state":      state,
+		"attributes": attributes,
+	})
+	return body
+}
+
 func TestPoll_SuccessfulResponse(t *testing.T) {
 	var hitCount atomic.Int32
 
@@ -455,6 +467,83 @@ func TestPollOnce_ForecastUnitConversion(t *testing.T) {
 				t.Error("IsStale(60s) = true, want false when forecast is fresh")
 			}
 		})
+	}
+}
+
+func TestPollOnce_ForecastDefaultUsesEntityState(t *testing.T) {
+	t.Parallel()
+
+	ts := newMockHASServer(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write(newEntityStateWithAttributes("4500", "W", map[string]any{"estimate10": 3200}))
+	})
+
+	es := NewEnergySource(
+		HASSConfig{ForecastEntityID: "sensor.forecast"},
+		ts.URL,
+		"test-token",
+		nil,
+	)
+	es.pollOnce()
+
+	if got := es.GetForecastPowerW(); got != 4500 {
+		t.Errorf("GetForecastPowerW() = %f, want 4500 (entity state when ForecastAttribute is empty)", got)
+	}
+}
+
+func TestPollOnce_ForecastAttributeSelection(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name      string
+		state     string
+		unit      string
+		attribute float64
+		want      float64
+	}{
+		{"watts", "5000", "W", 3200, 3200},
+		{"kilowatts", "5", "kW", 3.2, 3200},
+	}
+
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			ts := newMockHASServer(t, func(w http.ResponseWriter, r *http.Request) {
+				_, _ = w.Write(newEntityStateWithAttributes(tc.state, tc.unit, map[string]any{"estimate10": tc.attribute}))
+			})
+
+			es := NewEnergySource(
+				HASSConfig{ForecastEntityID: "sensor.forecast", ForecastAttribute: "estimate10"},
+				ts.URL,
+				"test-token",
+				nil,
+			)
+			es.pollOnce()
+
+			if got := es.GetForecastPowerW(); got != tc.want {
+				t.Errorf("GetForecastPowerW() = %f, want %f (state=%q unit=%q attribute=%v)", got, tc.want, tc.state, tc.unit, tc.attribute)
+			}
+		})
+	}
+}
+
+func TestPollOnce_ForecastAttributeMissingFallsBackToState(t *testing.T) {
+	t.Parallel()
+
+	ts := newMockHASServer(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write(newEntityStateWithAttributes("4500", "W", nil))
+	})
+
+	es := NewEnergySource(
+		HASSConfig{ForecastEntityID: "sensor.forecast", ForecastAttribute: "estimate10"},
+		ts.URL,
+		"test-token",
+		nil,
+	)
+	es.pollOnce()
+
+	if got := es.GetForecastPowerW(); got != 4500 {
+		t.Errorf("GetForecastPowerW() = %f, want 4500 (entity state when attribute is missing)", got)
 	}
 }
 
