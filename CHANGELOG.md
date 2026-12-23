@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0](https://github.com/CTM-Labs/panya-charge-oss/compare/v0.7.0...v0.8.0) (2026-12-23)
+
+
+### Features
+
+* **smart-charging:** support conservative solar forecast attribute ([#84](https://github.com/CTM-Labs/panya-charge-oss/issues/84)) ([#91](https://github.com/CTM-Labs/panya-charge-oss/issues/91)) ([7bfd967](https://github.com/CTM-Labs/panya-charge-oss/commit/7bfd96716770c7b1ee4042f7578276ab8c9a21de))
+
+
+### Bug Fixes
+
+* **ci:** sync site release metadata after version bump ([#88](https://github.com/CTM-Labs/panya-charge-oss/issues/88)) ([b941593](https://github.com/CTM-Labs/panya-charge-oss/commit/b941593c59f3aa576e7d4ee2bbe79095c68df695))
+* **savings:** attribute session energy from meterStart and meterStop ([#90](https://github.com/CTM-Labs/panya-charge-oss/issues/90)) ([920eb25](https://github.com/CTM-Labs/panya-charge-oss/commit/920eb256d1a9a4937fe5c7f57dcd60795a6c49ab))
+* **webui:** improve keyboard focus and status updates ([#47](https://github.com/CTM-Labs/panya-charge-oss/issues/47)) ([#67](https://github.com/CTM-Labs/panya-charge-oss/issues/67)) ([eede96e](https://github.com/CTM-Labs/panya-charge-oss/commit/eede96efe3638891e6741034c7da75614089b896))
+
 ## [0.7.0](https://github.com/CTM-Labs/panya-charge-oss/compare/v0.6.0...v0.7.0) (2026-12-19)
 
 
